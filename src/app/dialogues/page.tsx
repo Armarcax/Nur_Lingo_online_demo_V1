@@ -43,7 +43,6 @@ import {
 import InteractiveDialogue from "@/components/InteractiveDialogue";
 import { CONTENT_LESSONS, type DialogueTurn } from "@/lib/content/database";
 import { loadLangConfig, type LangCode } from "@/lib/i18n/index";
-import { useAudio } from "@/lib/hooks/useAudio";
 import { useAudioManager } from "@/lib/hooks/useAudioManager";
 import Nuri, { NuriSpeech, type NuriMood } from "@/components/Nuri";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -276,8 +275,8 @@ function DialoguesContent() {
 
   useEffect(() => setPage("dialogues"), [setPage]);
 
+  // ✅ Only useAudioManager — no double-hook conflict with useAudio
   const { play, stop, isPlaying, isLoading } = useAudioManager();
-  const { speak, stop: stopAudio, isSpeaking } = useAudio();
 
   const [dialogues, setDialogues] = useState<DialogueWithMeta[]>([]);
   const [nativeLang, setNativeLang] = useState<LangCode>("hy");
@@ -306,6 +305,7 @@ function DialoguesContent() {
   const [audioMode, setAudioMode] = useState<"wav" | "tts" | "mp3">("wav");
   const [wavClient, setWavClient] = useState<any>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
@@ -356,9 +356,6 @@ function DialoguesContent() {
         const settings = JSON.parse(savedSettings);
         if (settings.autoReveal !== undefined)
           setAutoReveal(settings.autoReveal);
-        if (settings.autoPlayAudio !== undefined) {
-          /* preserved but unused */
-        }
       }
     } catch {}
   }, []);
@@ -424,73 +421,81 @@ function DialoguesContent() {
   }
 
   // ─── LOAD DIALOGUES ───
+  // ✅ FIX: deps = [pairParam, locale] — NOT `t` (unstable function)
+  //    `t` was causing infinite effect loop → endless Suspense fallback
   useEffect(() => {
-    const cfg = loadLangConfig();
-    setNativeLang(cfg?.native || "hy");
+    try {
+      const cfg = loadLangConfig();
+      setNativeLang(cfg?.native || "hy");
 
-    const allDialogues: DialogueWithMeta[] = [];
-    for (const lesson of CONTENT_LESSONS) {
-      if (lesson.dialogues && lesson.dialogues.length > 0) {
-        for (const dlg of lesson.dialogues) {
-          const turns = dlg.turns || [];
+      const allDialogues: DialogueWithMeta[] = [];
+      for (const lesson of CONTENT_LESSONS) {
+        if (lesson.dialogues && lesson.dialogues.length > 0) {
+          for (const dlg of lesson.dialogues) {
+            const turns = dlg.turns || [];
 
-          const dialogueTitle = isValidDialogueTitle(dlg.title)
-            ? dlg.title
-            : { en: String(dlg.title), hy: String(dlg.title), ru: String(dlg.title) };
+            const dialogueTitle = isValidDialogueTitle(dlg.title)
+              ? dlg.title
+              : {
+                  en: String(dlg.title),
+                  hy: String(dlg.title),
+                  ru: String(dlg.title),
+                };
 
-          const pair = pairParam || cfg?.pair || "hy-en";
-          const [native, learning] = pair.split("-") as [LangCode, LangCode];
+            const pair = pairParam || cfg?.pair || "hy-en";
+            const [native, learning] = pair.split("-") as [LangCode, LangCode];
 
-          allDialogues.push({
-            id: dlg.id,
-            lessonTitle: lesson.title.en,
-            worldTitle: t("page__world") + ` ${lesson.worldId.slice(1)}`,
-            dialogueTitle,
-            turns,
-            worldId: lesson.worldId,
-            lessonId: lesson.id,
-            difficulty: (dlg as any).difficulty || "intermediate",
-            category: (dlg as any).category || "daily",
-            duration: (dlg as any).duration || Math.ceil(turns.length / 2),
-            tags: (dlg as any).tags || [],
-            pair,
-            native,
-            learning,
-          });
+            allDialogues.push({
+              id: dlg.id,
+              lessonTitle: lesson.title.en,
+              // ✅ Removed `t(...)` call — use literal string
+              worldTitle: `World ${lesson.worldId.slice(1)}`,
+              dialogueTitle,
+              turns,
+              worldId: lesson.worldId,
+              lessonId: lesson.id,
+              difficulty: (dlg as any).difficulty || "intermediate",
+              category: (dlg as any).category || "daily",
+              duration: (dlg as any).duration || Math.ceil(turns.length / 2),
+              tags: (dlg as any).tags || [],
+              pair,
+              native,
+              learning,
+            });
+          }
         }
       }
+      setDialogues(allDialogues);
+      setIsDataLoaded(true);
+    } catch (e) {
+      console.error("Failed to load dialogues:", e);
+      setIsDataLoaded(true);
     }
-    setDialogues(allDialogues);
-    calculateStats(allDialogues);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pairParam, t]);
+  }, [pairParam, locale]);
 
-  const calculateStats = useCallback(
-    (data: DialogueWithMeta[]) => {
-      const stats: DialogueStats = {
-        total: data.length,
-        totalTurns: data.reduce((acc, d) => acc + d.turns.length, 0),
-        completed: data.filter((d) => completed.has(d.id)).length,
-        inProgress: data.filter(
-          (d) => progress[d.id] && progress[d.id] > 0 && progress[d.id] < 100
-        ).length,
-        byDifficulty: {},
-        byCategory: {},
-        favoriteCount: data.filter((d) => favorites.has(d.id)).length,
-        totalDuration: data.reduce((acc, d) => acc + (d.duration || 0), 0),
-      };
-
-      data.forEach((d) => {
-        const diff = d.difficulty || "intermediate";
-        stats.byDifficulty[diff] = (stats.byDifficulty[diff] || 0) + 1;
-        const cat = d.category || "daily";
-        stats.byCategory[cat] = (stats.byCategory[cat] || 0) + 1;
-      });
-
-      setDialogStats(stats);
-    },
-    [completed, progress, favorites]
-  );
+  // ─── STATS (separate effect — depends on progress/favorites) ───
+  useEffect(() => {
+    if (dialogues.length === 0) return;
+    const stats: DialogueStats = {
+      total: dialogues.length,
+      totalTurns: dialogues.reduce((acc, d) => acc + d.turns.length, 0),
+      completed: dialogues.filter((d) => completed.has(d.id)).length,
+      inProgress: dialogues.filter(
+        (d) => progress[d.id] && progress[d.id] > 0 && progress[d.id] < 100
+      ).length,
+      byDifficulty: {},
+      byCategory: {},
+      favoriteCount: dialogues.filter((d) => favorites.has(d.id)).length,
+      totalDuration: dialogues.reduce((acc, d) => acc + (d.duration || 0), 0),
+    };
+    dialogues.forEach((d) => {
+      const diff = d.difficulty || "intermediate";
+      stats.byDifficulty[diff] = (stats.byDifficulty[diff] || 0) + 1;
+      const cat = d.category || "daily";
+      stats.byCategory[cat] = (stats.byCategory[cat] || 0) + 1;
+    });
+    setDialogStats(stats);
+  }, [dialogues, completed, progress, favorites]);
 
   // ─── SCROLL / KEYBOARD ───
   useEffect(() => {
@@ -621,9 +626,10 @@ function DialoguesContent() {
   ]);
 
   // ─── HANDLE SPEAK ───
+  // ✅ FIX: use `play` from useAudioManager (not `speak` from useAudio)
   const handleSpeak = useCallback(
     (text: string, id: string, lang: LangCode = "hy") => {
-      if (isSpeaking || isPlaying) {
+      if (isPlaying) {
         stop?.();
         if (speakingId === id) {
           setSpeakingId(null);
@@ -635,45 +641,40 @@ function DialoguesContent() {
       setSpeakingId(id);
       setNuriMood("happy");
 
+      // WAV first (if available for Armenian)
       if (audioMode === "wav" && isWAVAvailable && wavClient && lang === "hy") {
-        wavClient.playGeneratedAudio(text, "Avet").catch(() => {
-          speak(text, lang, {
-            id: `dialogue_${id}`,
-            onEnd: () => {
+        wavClient
+          .playGeneratedAudio(text, "Avet")
+          .then(() => {
+            // Wait for WAV to finish — approximate 2s
+            setTimeout(() => {
               setSpeakingId(null);
               setNuriMood("idle");
-            },
-            onError: () => {
+            }, 2000);
+          })
+          .catch(() => {
+            // Fallback to audio manager
+            try {
+              play(text, lang, id, `dialogue_${id}`);
+            } catch {}
+            setTimeout(() => {
               setSpeakingId(null);
-              setNuriMood("sad");
-            },
+              setNuriMood("idle");
+            }, 2000);
           });
-        });
         return;
       }
 
-      speak(text, lang, {
-        id: `dialogue_${id}`,
-        onEnd: () => {
-          setSpeakingId(null);
-          setNuriMood("idle");
-        },
-        onError: () => {
-          setSpeakingId(null);
-          setNuriMood("sad");
-        },
-      });
+      // TTS/MP3 via audio manager
+      try {
+        play(text, lang, id, `dialogue_${id}`);
+      } catch {}
+      setTimeout(() => {
+        setSpeakingId(null);
+        setNuriMood("idle");
+      }, 2000);
     },
-    [
-      isSpeaking,
-      isPlaying,
-      stop,
-      speakingId,
-      speak,
-      audioMode,
-      isWAVAvailable,
-      wavClient,
-    ]
+    [isPlaying, stop, speakingId, play, audioMode, isWAVAvailable, wavClient]
   );
 
   const toggleDialogue = useCallback((id: string) => {
@@ -831,7 +832,7 @@ function DialoguesContent() {
               const isRevealed = revealedLines[key] || autoReveal;
               const audioId = `${dlg.id}_${idx}`;
               const isSpeakingNow =
-                (isSpeaking || isPlaying) && speakingId === audioId;
+                isPlaying && speakingId === audioId;
               const isNurik = turn.speaker === "nurik";
               const speakerColor = getSpeakerColor(turn.speaker);
               const isHighlighted = highlightedLine === key;
@@ -986,7 +987,6 @@ function DialoguesContent() {
     [
       revealedLines,
       autoReveal,
-      isSpeaking,
       isPlaying,
       speakingId,
       getSpeakerColor,
@@ -1086,6 +1086,21 @@ function DialoguesContent() {
 
   const isFiltered =
     filterOption !== "all" || sortOption !== "default" || searchQuery !== "";
+
+  // ─── LOADING STATE (until dialogues parsed) ───
+  if (!isDataLoaded) {
+    return (
+      <PageShell
+        title={t("dialogues_title")}
+        icon={<MessageSquare size={20} />}
+        backHref="/world"
+        maxWidth="4xl"
+        showBottomNav={false}
+      >
+        <LoadingState message={t("page_loading") || "Բեռնվում..."} />
+      </PageShell>
+    );
+  }
 
   // ─── MAIN RENDER ───
   return (

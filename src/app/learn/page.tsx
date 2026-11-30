@@ -6,9 +6,9 @@ import { offlineLessonEngine } from "@/lib/offline/OfflineLessonEngine";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowLeft, Heart, Coins, CheckCircle, XCircle, Volume2, RefreshCw, Send,
+  Heart, Coins, CheckCircle, XCircle, Volume2, RefreshCw, Send,
   Trophy, Clock, Sparkles, Brain, Flame, BarChart3, Loader2, BookOpen,
-  AlertCircle, Play, VolumeOff, GraduationCap, Gamepad2, MousePointerClick, Wrench, ArrowRight, Star
+  AlertCircle, Play, VolumeOff, GraduationCap, Gamepad2, Wrench, ArrowRight, Star
 } from "lucide-react";
 import Nuri, { NuriSpeech, type NuriMood } from "@/components/Nuri";
 import { useNuri } from "@/hooks/useNuri";
@@ -20,7 +20,7 @@ import {
   earnHeartByPractice, updateQuestProgress,
 } from "@/lib/rewards/seeds";
 import { loadMastery, updateMastery } from "@/lib/adaptive/mastery";
-import { startSession, logEvent, summarizeSession, type LessonSession } from "@/lib/lessons/session-tracker"; // ✅ Ավելացվեց
+import { startSession, logEvent, summarizeSession, type LessonSession } from "@/lib/lessons/session-tracker";
 import { supabase } from "@/lib/supabase/client";
 import { GlassCard } from "@/components/ui/glass-card";
 import { useAudioManager } from "@/lib/hooks/useAudioManager";
@@ -28,6 +28,7 @@ import { getWavClient, WavClient } from "@/lib/audio/WavClient";
 import { useI18n } from "@/hooks/useI18n";
 import { translateOfflineLessonForLang } from "@/lib/offline/offline-lesson-translator";
 import { CorrectAnswerEffect } from "@/components/CorrectAnswerEffect";
+import { PageShell, StatPill } from "@/components/layout";
 
 // ─── TYPES ────────────────────────────────────────────────────────────
 
@@ -294,7 +295,7 @@ function translateFeedback(fb: string, locale: string): string {
   return fb;
 }
 
-// ─── INPUT COMPONENTS ──────────────────────────────────────────────
+// ─── INPUT COMPONENTS (unchanged) ─────────────────────────────────
 
 interface WordOrderInputProps {
   selected: string[];
@@ -537,8 +538,11 @@ function LearnInner() {
   const params = useSearchParams();
   const lessonId = params?.get("lesson") ?? "";
   const pairParam = params?.get("pair") as LangPair | null;
-  
-  const isDevMode = true; 
+
+  // ✅ Bug #3 FIX: only show Dev menu in development OR with ?dev=1 (for QA)
+  const isDevMode =
+    process.env.NODE_ENV === "development" ||
+    params?.get("dev") === "1";
   const [showDevMenu, setShowDevMenu] = useState(false);
 
   const { onCorrect, onWrong, onLessonComplete, setPage } = useNuri();
@@ -623,7 +627,6 @@ function LearnInner() {
   const [showCorrectEffect, setShowCorrectEffect] = useState(false);
   const [toastType, setToastType] = useState<"success" | "error" | "info">("info");
 
-  // ✅ ՍԵՍԻԱՅԻ ՎԻՃԱԿԸ
   const [session, setSession] = useState<LessonSession | null>(null);
 
   const showMessage = useCallback((text: string, type: "success" | "error" | "info" = "info") => {
@@ -656,7 +659,7 @@ function LearnInner() {
   const progress = lesson ? (ex.index / (lesson.exercises?.length || 1)) * 100 : 0;
   const attemptsLeft = Math.max(0, 3 - attempts);
 
-  const isGuided = ['multiple_choice', 'match_pairs', 'listening', 'letter_box'].includes(current?.type as string);
+  const isGuided = ['multiple_choice', 'match_pairs', 'listening'].includes(current?.type as string);
 
   const toggleMode = useCallback(() => {
     setIsProfessional((prev) => {
@@ -801,7 +804,7 @@ function LearnInner() {
 
   useEffect(() => {
     if (!audioEnabled || !current || !isAudioReady) return;
-    
+
     let promptText = current.prompt?.[native] || current.prompt?.en || "";
     if (!promptText) return;
     if (autoPlayTimeoutRef.current) clearTimeout(autoPlayTimeoutRef.current);
@@ -859,9 +862,7 @@ function LearnInner() {
       setNative(nativeLang);
       setLearningLang(learnLang);
 
-      try {
-        localStorage.setItem("nur_language_preference", nativeLang);
-      } catch {}
+      try { localStorage.setItem("nur_language_preference", nativeLang); } catch {}
 
       const cfg = loadLangConfig();
       const pair = pairParam ?? cfg?.pair ?? `${nativeLang}-${learnLang}`;
@@ -888,10 +889,10 @@ function LearnInner() {
       }
 
       const vocab = Array.isArray(l.vocabulary) ? l.vocabulary : [];
-      
+
       const masteryData = loadMastery();
       const now = Date.now();
-      
+
       const dueForReview = vocab.filter((v: any) => {
         const m = masteryData[v.id];
         return m && m.nextReviewDate <= now && m.level < 5;
@@ -899,11 +900,11 @@ function LearnInner() {
 
       const reviewWords = dueForReview.map((v: any) => ({ ...v, isReview: true }));
       const newWords = vocab.filter((v: any) => !dueForReview.includes(v)).map((v: any) => ({ ...v, isReview: false }));
-      
+
       setVocabList([...reviewWords, ...newWords]);
 
       let originalExercises: MultiExercise[] = Array.isArray(l.exercises) ? l.exercises : [];
-      
+
       originalExercises = originalExercises.map((ex: any) => {
         if (ex.type === 'word_order' && typeof ex.targetAnswer === 'string') {
           const correctWords = ex.targetAnswer.match(/\S+/g) || [];
@@ -948,7 +949,6 @@ function LearnInner() {
       loadedLessonRef.current = lessonId;
       setLesson(l as any);
 
-      // ✅ ՍԿՍՈՒՄ ԵՆՔ ՆՈՐ ՍԵՍԻԱ
       const allExerciseIds = (l.exercises || []).map((e: any) => e.id);
       setSession(startSession(l.id, allExerciseIds));
 
@@ -1066,8 +1066,6 @@ function LearnInner() {
     if (!showHint && current?.hint) {
       const hintText = current.hint?.[native] || current.hint?.en || "💡 Think!";
       setEx((prev) => ({ ...prev, nuriSpeech: `${t("page_hint_prefix")} ${hintText}` }));
-      
-      // ✅ Գրանցում ենք հուշումը
       if (session && current) {
         setSession(prev => prev ? logEvent(prev, current.id, 'hint') : prev);
       }
@@ -1112,28 +1110,26 @@ function LearnInner() {
             updateQuestProgress("earn_hayq", hayq);
           } catch {}
           setEx((s) => ({ ...s, state: "correct", feedback: t("page_all_pairs_correct"), score: 1, hayqEarned: hayq, corrections: [], nuriMood: "excited", nuriSpeech: randomLine("correct_perfect", native), customImage: "/images/nuri/nuri-encouraging.png", showHint: false, showCoinAnimation: true }));
-          
-          // ✅ Գրանցում ենք ճիշտ պատասխանը
+
           if (session && current) {
             setSession(prev => prev ? logEvent(prev, current.id, 'correct') : prev);
           }
 
           setTimeout(() => { setEx((s) => ({ ...s, showCoinAnimation: false })); }, 2500);
-          
+
           setTimeout(() => {
             if (!advancingRef.current) {
               advancingRef.current = true;
               try { nextRef.current?.(); } catch {}
             }
           }, 2500);
-          
+
           return;
         }
 
         setEx((s) => ({ ...s, state: "incorrect", feedback: t("page_some_pairs_correct", { correct: correctCount, total: totalPairs }), nuriMood: "sad", nuriSpeech: randomLine("almost", native), customImage: "/images/nuri/nuri-confused.png", showHint: false }));
         const newAttempts = attempts + 1; setAttempts(newAttempts);
-        
-        // ✅ Գրանցում ենք սխալը
+
         if (session && current) {
           setSession(prev => prev ? logEvent(prev, current.id, 'incorrect') : prev);
         }
@@ -1141,8 +1137,7 @@ function LearnInner() {
         if (newAttempts >= 2 && !isGuided) {
           try { const updated = deductHeart(); setHearts(updated.hearts); } catch {}
           if (lesson) logMistake(lesson.id, current, newAttempts, false);
-          
-          // ✅ Գրանցում ենք, որ պատասխանը բացահայտվեց
+
           if (session && current) {
             setSession(prev => prev ? logEvent(prev, current.id, 'revealed') : prev);
           }
@@ -1183,8 +1178,7 @@ function LearnInner() {
 
         if (!correct) {
           const newAttempts = attempts + 1; setAttempts(newAttempts);
-          
-          // ✅ Գրանցում ենք սխալը
+
           if (session && current) {
             setSession(prev => prev ? logEvent(prev, current.id, 'incorrect') : prev);
           }
@@ -1192,8 +1186,7 @@ function LearnInner() {
           if (newAttempts >= 2 && !isGuided) {
             try { const updated = deductHeart(); setHearts(updated.hearts); } catch {}
             if (lesson) logMistake(lesson.id, current, newAttempts, false);
-            
-            // ✅ Գրանցում ենք, որ պատասխանը բացահայտվեց
+
             if (session && current) {
               setSession(prev => prev ? logEvent(prev, current.id, 'revealed') : prev);
             }
@@ -1205,8 +1198,7 @@ function LearnInner() {
           setCurrentStreak((prev) => { const ns = prev + 1; setStats((s) => ({ ...s, streaks: s.streaks + 1, bestStreak: Math.max(s.bestStreak, ns) })); return ns; });
           setShowCorrectEffect(true); setTimeout(() => setShowCorrectEffect(false), 2200);
           setEx((s) => ({ ...s, state: "correct", feedback: data.feedback || t("page_correct"), score, hayqEarned: hayq, corrections: data.corrections, nuriMood: score >= 0.98 ? "excited" : "happy", nuriSpeech: randomLine(score >= 0.98 ? "correct_perfect" : "correct", native), customImage: "/images/nuri/nuri-encouraging.png", showHint: false, showCoinAnimation: true }));
-          
-          // ✅ Գրանցում ենք ճիշտ պատասխանը
+
           if (session && current) {
             setSession(prev => prev ? logEvent(prev, current.id, 'correct') : prev);
           }
@@ -1224,23 +1216,22 @@ function LearnInner() {
           } catch {}
         }
 
-        // ✅ Mastery Progress Update
         if (current.targetAnswer) {
-          const matchedWord = vocabList.find((v: any) => 
-            v.en === current.targetAnswer || 
-            v.hy === current.targetAnswer || 
+          const matchedWord = vocabList.find((v: any) =>
+            v.en === current.targetAnswer ||
+            v.hy === current.targetAnswer ||
             v.ru === current.targetAnswer
           );
           const wordKey = matchedWord ? matchedWord.id : current.targetAnswer;
-          
+
           const masteryData = loadMastery();
           const prevLevel = masteryData[wordKey]?.level || 0;
-          
+
           updateMastery(wordKey, correct ? score : 0);
-          
+
           const newMastery = loadMastery();
           const newLevel = newMastery[wordKey]?.level || 0;
-          
+
           if (prevLevel < 5 && newLevel === 5) {
             const bonus = 50;
             const rewards = loadRewards();
@@ -1276,12 +1267,10 @@ function LearnInner() {
 
   const completeLesson = useCallback(() => {
     if (!lesson) return;
-    
-    // ✅ Տպում ենք սեսիայի ամփոփումը կոնսոլում
+
     if (session) {
       const summary = summarizeSession(session);
       console.log("📊 Session Summary:", summary);
-      // Կարող ես այստեղ ավելացնել տվյալների պահպանում Supabase-ում
     }
 
     const bonus = Math.min(40, stats.correct * 2);
@@ -1388,90 +1377,114 @@ function LearnInner() {
     } catch {}
   }
 
+  // ═══════════════════════════════════════════════════════════════
+  // COMPLETE SCREEN — PageShell
+  // ═══════════════════════════════════════════════════════════════
   if (complete && lesson) {
     const accuracy = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
     const crownCount = accuracy >= 90 ? 3 : accuracy >= 70 ? 2 : 1;
     const lessonTitle = typeof lesson.title === "string" ? lesson.title : lesson.title[native] || lesson.title.en;
 
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-transparent dark:bg-transparent text-gray-900 dark:text-white">
-        <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", damping: 12 }} className="mb-6">
-          <img src="/images/nuri/nuri-celebrating.png" alt={t("page_celebrating")} className="w-40 h-40 object-contain" />
-        </motion.div>
-        <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="text-3xl font-bold mb-1">
-          {accuracy >= 90 ? t("page_perfect") : accuracy >= 70 ? t("page_great") : t("page_good_job")}
-        </motion.h1>
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="text-gray-500 dark:text-gray-400 text-sm mb-6">{lessonTitle}</motion.p>
-        <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4 }} className="flex gap-3 mb-6">
-          {[1, 2, 3].map((n) => (
-            <motion.span key={n} initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.4 + n * 0.12, type: "spring", damping: 8 }} className={`text-4xl ${n <= crownCount ? "opacity-100" : "opacity-20 grayscale"}`}>⭐</motion.span>
-          ))}
-        </motion.div>
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="grid grid-cols-3 gap-3 mb-6 w-full max-w-xs">
-          <GlassCard variant="compact" className="p-3 text-center"><p className="text-2xl font-bold text-emerald-500">{accuracy}%</p><p className="text-[10px] text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t("page_accuracy")}</p></GlassCard>
-          <GlassCard variant="compact" className="p-3 text-center"><p className="text-2xl font-bold text-yellow-500">+{stats.hayqEarned}</p><p className="text-[10px] text-gray-500 dark:text-gray-400 uppercase tracking-wider">HAYQ</p></GlassCard>
-          <GlassCard variant="compact" className="p-3 text-center"><p className="text-2xl font-bold text-blue-500">{formatTime(Date.now() - startTime)}</p><p className="text-[10px] text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t("page_time")}</p></GlassCard>
-        </motion.div>
-        <motion.button initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }} onClick={() => router.push("/world")} className="w-full max-w-xs py-4 text-sm flex items-center justify-center gap-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-colors">
-          <Trophy size={18} />{t("page_continue")} →
-        </motion.button>
-      </div>
+      <PageShell
+        title={accuracy >= 90 ? t("page_perfect") : accuracy >= 70 ? t("page_great") : t("page_good_job")}
+        subtitle={lessonTitle}
+        showBottomNav={false}
+        onBack={() => router.push("/world")}
+        maxWidth="2xl"
+        animate={false}
+      >
+        <div className="flex flex-col items-center justify-center p-6">
+          <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", damping: 12 }} className="mb-6">
+            <img src="/images/nuri/nuri-celebrating.png" alt={t("page_celebrating")} className="w-40 h-40 object-contain" />
+          </motion.div>
+          <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.4 }} className="flex gap-3 mb-6">
+            {[1, 2, 3].map((n) => (
+              <motion.span key={n} initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.4 + n * 0.12, type: "spring", damping: 8 }} className={`text-4xl ${n <= crownCount ? "opacity-100" : "opacity-20 grayscale"}`}>⭐</motion.span>
+            ))}
+          </motion.div>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="grid grid-cols-3 gap-3 mb-6 w-full max-w-xs">
+            <GlassCard variant="compact" className="p-3 text-center"><p className="text-2xl font-bold text-emerald-500">{accuracy}%</p><p className="text-[10px] text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t("page_accuracy")}</p></GlassCard>
+            <GlassCard variant="compact" className="p-3 text-center"><p className="text-2xl font-bold text-yellow-500">+{stats.hayqEarned}</p><p className="text-[10px] text-gray-500 dark:text-gray-400 uppercase tracking-wider">HAYQ</p></GlassCard>
+            <GlassCard variant="compact" className="p-3 text-center"><p className="text-2xl font-bold text-blue-500">{formatTime(Date.now() - startTime)}</p><p className="text-[10px] text-gray-500 dark:text-gray-400 uppercase tracking-wider">{t("page_time")}</p></GlassCard>
+          </motion.div>
+          <motion.button initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }} onClick={() => router.push("/world")} className="w-full max-w-xs py-4 text-sm flex items-center justify-center gap-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-colors">
+            <Trophy size={18} />{t("page_continue")} →
+          </motion.button>
+        </div>
+      </PageShell>
     );
   }
 
+  // ═══════════════════════════════════════════════════════════════
+  // NO HEARTS SCREEN — PageShell
+  // ═══════════════════════════════════════════════════════════════
   if (hearts <= 0) {
     const minutesLeft = Math.ceil(countdown / 60000);
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center p-8 text-center bg-transparent dark:bg-transparent text-gray-900 dark:text-white">
-        <GlassCard variant="premium" className="p-8 max-w-sm w-full">
-          <div className="text-6xl mb-4">💔</div>
-          <h1 className="text-2xl font-bold mb-2">{t("page_no_hearts")}</h1>
-          <p className="text-gray-500 dark:text-gray-400 text-sm mb-6">{t("page_next_heart_in", { minutes: minutesLeft })}</p>
-          <div className="space-y-3">
-            <button onClick={handlePractice} className="w-full py-3 text-sm flex items-center justify-center gap-2 rounded-xl border border-white/20 dark:border-gray-700 hover:bg-white/10 dark:hover:bg-gray-800 transition-colors font-medium"><RefreshCw size={16} />{t("page_practice_for_heart")}</button>
-            <button onClick={handleRefill} className="w-full py-3 text-sm flex items-center justify-center gap-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-colors"><Coins size={16} />{t("page_refill_hearts", { hayq: totalHAYQ })}</button>
-            <button onClick={exitToWorld} className="w-full text-gray-500 dark:text-gray-400 text-sm hover:text-gray-700 dark:hover:text-gray-300 transition-colors">← {t("page_back_to_world")}</button>
-          </div>
-        </GlassCard>
-      </div>
+      <PageShell
+        title={t("page_no_hearts")}
+        icon={<Heart size={20} />}
+        backHref="/world"
+        showBottomNav={false}
+        maxWidth="2xl"
+        animate={false}
+      >
+        <div className="flex justify-center">
+          <GlassCard variant="premium" className="p-8 max-w-sm w-full">
+            <div className="text-6xl mb-4 text-center">💔</div>
+            <p className="text-gray-500 dark:text-gray-400 text-sm mb-6 text-center">{t("page_next_heart_in", { minutes: minutesLeft })}</p>
+            <div className="space-y-3">
+              <button onClick={handlePractice} className="w-full py-3 text-sm flex items-center justify-center gap-2 rounded-xl border border-white/20 dark:border-gray-700 hover:bg-white/10 dark:hover:bg-gray-800 transition-colors font-medium"><RefreshCw size={16} />{t("page_practice_for_heart")}</button>
+              <button onClick={handleRefill} className="w-full py-3 text-sm flex items-center justify-center gap-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-colors"><Coins size={16} />{t("page_refill_hearts", { hayq: totalHAYQ })}</button>
+              <button onClick={exitToWorld} className="w-full text-gray-500 dark:text-gray-400 text-sm hover:text-gray-700 dark:hover:text-gray-300 transition-colors">← {t("page_back_to_world")}</button>
+            </div>
+          </GlassCard>
+        </div>
+      </PageShell>
     );
   }
 
   if (!lesson) return null;
 
-  // ✅ ԾԱՆՈԹԱՑՄԱՆ ՓՈՒԼԻ ԷԿՐԱՆԸ (INTRO PHASE)
+  // ═══════════════════════════════════════════════════════════════
+  // INTRO PHASE — PageShell
+  // ═══════════════════════════════════════════════════════════════
   if (studyMode === "intro" && vocabList.length > 0) {
     const word = vocabList[introIndex];
     const targetWord = word[learningLang] || word.en || word.hy;
     const nativeWord = word[native] || word.en || word.hy;
 
     return (
-      <div className="min-h-screen bg-transparent dark:bg-transparent text-gray-900 dark:text-white flex flex-col">
-        <header className="sticky top-0 z-40 bg-white/40 dark:bg-gray-900/50 backdrop-blur-sm border-b border-white/20 dark:border-white/5 shadow-sm">
-          <div className="container-main py-3 flex items-center justify-between">
-            <button onClick={() => setShowExitConfirm(true)} className="p-2 rounded-xl hover:bg-white/10 dark:hover:bg-gray-800 transition-colors"><ArrowLeft size={20} /></button>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
-                Փուլ 1: Ծանոթացում
-              </span>
-              <span className="text-xs text-gray-500 font-medium">{introIndex + 1} / {vocabList.length}</span>
-            </div>
-          </div>
-          <div className="w-full h-1.5 bg-gray-200 dark:bg-gray-800">
-            <motion.div 
-              className="h-full bg-emerald-500" 
-              initial={{ width: 0 }} 
-              animate={{ width: `${((introIndex) / vocabList.length) * 100}%` }} 
-              transition={{ duration: 0.3 }}
-            />
-          </div>
-        </header>
+      <PageShell
+        title={typeof lesson.title === "string" ? lesson.title : lesson.title[native] || lesson.title.en}
+        subtitle={`${introIndex + 1} / ${vocabList.length}`}
+        icon={<Sparkles size={20} />}
+        onBack={() => setShowExitConfirm(true)}
+        showBottomNav={false}
+        maxWidth="3xl"
+        actions={
+          <StatPill
+            icon={<Sparkles size={13} />}
+            value={`${introIndex + 1}/${vocabList.length}`}
+            color="emerald"
+          />
+        }
+      >
+        {/* Progress bar */}
+        <div className="mb-6 w-full h-1.5 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden">
+          <motion.div
+            className="h-full rounded-full bg-emerald-500"
+            initial={{ width: 0 }}
+            animate={{ width: `${(introIndex / vocabList.length) * 100}%` }}
+            transition={{ duration: 0.3 }}
+          />
+        </div>
 
-        <div className="flex-1 flex flex-col items-center justify-center p-6">
-          <div className="mb-8"><Nuri mood="happy" size={100} /></div>
-          
+        <div className="flex flex-col items-center">
+          <div className="mb-6"><Nuri mood="happy" size={100} /></div>
+
           <GlassCard variant="premium" className="w-full max-w-lg p-8 text-center flex flex-col items-center">
-            
             {(() => {
               const mastery = loadMastery()[word.id];
               const level = mastery ? mastery.level : 0;
@@ -1479,6 +1492,9 @@ function LearnInner() {
 
               return (
                 <div className="flex flex-col items-center mb-4">
+                  <span className="text-xs font-bold text-emerald-500 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 mb-3">
+                    Փուլ 1: Ծանոթացում
+                  </span>
                   {isReviewWord && (
                     <span className="text-xs font-bold text-purple-500 bg-purple-500/10 px-3 py-1 rounded-full border border-purple-500/20 mb-3">
                       🔄 Կրկնություն
@@ -1498,27 +1514,22 @@ function LearnInner() {
             })()}
 
             <h2 className="text-sm font-bold text-gray-500 uppercase tracking-widest mb-2">Նոր բառ</h2>
-            
             <h1 className="text-5xl font-black text-red-600 dark:text-red-400 mb-2">{targetWord}</h1>
-            
-            <button 
+            <button
               onClick={() => handleSpeak(targetWord, learningLang, "answer")}
               className="p-3 rounded-full bg-blue-500/10 text-blue-500 hover:bg-blue-500/20 transition-all mb-6"
             >
               <Volume2 size={24} />
             </button>
-
             <div className="w-full h-px bg-gray-200 dark:bg-gray-700 mb-6" />
-
             <h3 className="text-3xl font-bold text-gray-800 dark:text-gray-200 mb-2">{nativeWord}</h3>
-            
             {word.example && (
               <p className="text-sm text-gray-500 mt-4 italic">Օրինակ՝ {word.example}</p>
             )}
           </GlassCard>
 
           <div className="w-full max-w-lg mt-8">
-            <button 
+            <button
               onClick={() => {
                 if (introIndex + 1 >= vocabList.length) {
                   setStudyMode("practice");
@@ -1530,7 +1541,7 @@ function LearnInner() {
             >
               {introIndex + 1 >= vocabList.length ? "Անցնել Վարժություններին" : "Հաջորդ բառը"} <ArrowRight size={18} />
             </button>
-            <button 
+            <button
               onClick={() => setStudyMode("practice")}
               className="w-full mt-3 py-3 text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 transition-colors"
             >
@@ -1538,70 +1549,61 @@ function LearnInner() {
             </button>
           </div>
         </div>
-      </div>
+      </PageShell>
     );
   }
 
   if (!current) return null;
 
+  // ═══════════════════════════════════════════════════════════════
+  // MAIN EXERCISE SCREEN — PageShell
+  // ═══════════════════════════════════════════════════════════════
   return (
-    <div className="min-h-screen bg-transparent dark:bg-transparent text-gray-900 dark:text-white">
-      <header className="sticky top-0 z-40 bg-white/40 dark:bg-gray-900/50 backdrop-blur-sm border-b border-white/20 dark:border-white/5 shadow-[0_4px_16px_rgba(0,0,0,0.04)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.2)]">
-        <div className="container-main py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <button onClick={() => setShowExitConfirm(true)} className="p-2 rounded-xl hover:bg-white/10 dark:hover:bg-gray-800 transition-colors" aria-label={t("page_back")}><ArrowLeft size={20} /></button>
-              <div>
-                <h2 className="text-sm font-bold truncate max-w-[120px] sm:max-w-none">
-                  {typeof lesson.title === "string" ? lesson.title : lesson.title[native] || lesson.title.en}
-                </h2>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${isGuided ? "bg-blue-500/10 text-blue-500 border-blue-500/20" : "bg-purple-500/10 text-purple-500 border-purple-500/20"}`}>
-                    {isGuided ? "Փուլ 2: Ուղղորդված" : "Փուլ 3: Ինքնուրույն թեստ"}
-                  </span>
-                  <span className="text-[10px] text-gray-500 dark:text-gray-400">
-                    {t("page_lesson_x_of_y", { current: ex.index + 1, total: lesson.exercises?.length || 0 })}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap justify-end">
-              {isDevMode && (
-                <button onClick={() => setShowDevMenu(!showDevMenu)} className="px-3 py-1.5 rounded-xl text-xs font-medium bg-purple-500/20 text-purple-400 border border-purple-500/30 hover:bg-purple-500/30 flex items-center gap-1.5 transition-all">
-                  <Wrench size={14} />
-                  <span className="hidden sm:inline">Dev</span>
-                </button>
-              )}
-              <button onClick={toggleMode} className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 border ${isProfessional ? "bg-purple-500/20 text-purple-400 border-purple-500/30 hover:bg-purple-500/30" : "bg-green-500/20 text-green-400 border-green-500/30 hover:bg-green-500/30"}`} title={isProfessional ? t("page_amateur_mode") : t("page_professional_mode")}>
-                {isProfessional ? <GraduationCap size={14} /> : <Gamepad2 size={14} />}
-                <span className="hidden sm:inline">{isProfessional ? t("page_professional_short") : t("page_amateur_short")}</span>
-              </button>
-              <button onClick={toggleAudio} className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 border ${audioEnabled ? "bg-blue-500/20 text-blue-400 border-blue-500/30 hover:bg-blue-500/30" : "bg-gray-500/20 text-gray-400 border-gray-500/30 hover:bg-gray-500/30"}`} title={audioEnabled ? t("page_audio_on") : t("page_audio_off")}>
-                {audioEnabled ? <Volume2 size={14} /> : <VolumeOff size={14} />}
-                <span className="hidden sm:inline">{audioEnabled ? t("page_audio_on") : t("page_audio_off")}</span>
-              </button>
-              <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/40 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700"><Heart size={16} className="text-red-500" /><span className="text-sm font-bold">{hearts}</span></div>
-              {attempts > 0 && ex.state !== "correct" && (
-                <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/40 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700"><span className="text-xs text-yellow-500">❌</span><span className="text-sm font-bold text-yellow-500">{attempts}/3</span></div>
-              )}
-              {currentStreak > 1 && (
-                <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-orange-500/20 backdrop-blur-sm border border-orange-500/30"><Flame size={14} className="text-orange-500" /><span className="text-sm font-bold text-orange-500">{currentStreak}</span></div>
-              )}
-              <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/40 dark:bg-gray-800/80 backdrop-blur-sm border border-white/20 dark:border-gray-700"><Coins size={16} className="text-yellow-500" /><span className="text-sm font-bold">{totalHAYQ}</span></div>
-              <button onClick={() => setShowStatsPanel(!showStatsPanel)} className="p-2 rounded-xl hover:bg-white/10 dark:hover:bg-gray-800 transition-colors text-gray-500 dark:text-gray-400" title={t("page_stats")}><BarChart3 size={18} /></button>
-            </div>
-          </div>
+    <PageShell
+      title={typeof lesson.title === "string" ? lesson.title : lesson.title[native] || lesson.title.en}
+      subtitle={`${isGuided ? "📘 Ուղղորդված" : "🎯 Ինքնուրույն"} · ${ex.index + 1}/${lesson.exercises?.length || 0}`}
+      icon={<BookOpen size={20} />}
+      onBack={() => setShowExitConfirm(true)}
+      showBottomNav={false}
+      maxWidth="4xl"
+      actions={
+        <>
+          {isDevMode && (
+            <button onClick={() => setShowDevMenu(!showDevMenu)} className="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-purple-500/20 text-purple-400 border border-purple-500/30 hover:bg-purple-500/30 flex items-center gap-1 transition-all">
+              <Wrench size={12} />
+            </button>
+          )}
+          <button onClick={toggleMode} className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1 border ${isProfessional ? "bg-purple-500/20 text-purple-400 border-purple-500/30" : "bg-green-500/20 text-green-400 border-green-500/30"}`} title={isProfessional ? t("page_amateur_mode") : t("page_professional_mode")}>
+            {isProfessional ? <GraduationCap size={12} /> : <Gamepad2 size={12} />}
+          </button>
+          <button onClick={toggleAudio} className={`p-2 rounded-xl transition-all border ${audioEnabled ? "bg-blue-500/20 text-blue-400 border-blue-500/30" : "bg-gray-500/20 text-gray-400 border-gray-500/30"}`}>
+            {audioEnabled ? <Volume2 size={14} /> : <VolumeOff size={14} />}
+          </button>
+          <StatPill icon={<Heart size={13} />} value={hearts} color="red" />
+          {attempts > 0 && ex.state !== "correct" && (
+            <StatPill icon={<span className="text-[10px]">❌</span>} value={`${attempts}/3`} color="amber" />
+          )}
+          {currentStreak > 1 && (
+            <StatPill icon={<Flame size={13} />} value={currentStreak} color="orange" />
+          )}
+          <StatPill icon={<Coins size={13} />} value={totalHAYQ} color="amber" />
+          <button onClick={() => setShowStatsPanel(!showStatsPanel)} className="p-2 rounded-xl hover:bg-white/10 dark:hover:bg-gray-800 transition-colors text-gray-500 dark:text-gray-400" title={t("page_stats")}>
+            <BarChart3 size={16} />
+          </button>
+        </>
+      }
+    >
+      {/* Progress bar */}
+      <div className="mb-4 w-full h-1.5 rounded-full bg-white/10 dark:bg-gray-700 overflow-hidden">
+        <motion.div className="h-full rounded-full bg-gradient-to-r from-red-500 to-orange-400" initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.5 }} />
+      </div>
 
-          <div className="mt-2 w-full h-1.5 rounded-full bg-white/10 dark:bg-gray-700 overflow-hidden">
-            <motion.div className="h-full rounded-full bg-gradient-to-r from-red-500 to-orange-400" initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.5 }} />
-          </div>
+      {/* Status indicators */}
+      {isPlaying && <p className="text-xs text-blue-400 animate-pulse mb-2 flex items-center gap-1">🔊 {t("page_speaking")}</p>}
+      {breakTimer !== null && <p className="text-xs text-green-400 animate-pulse mb-2 flex items-center gap-1"><Clock size={12} />{t("page_break_remaining", { time: formatBreakTime(breakTimer) })}</p>}
+      {isRelaxing && <p className="text-xs text-green-400/60 mb-2 flex items-center gap-1 animate-pulse"><Play size={12} />🎵 {t("page_relax_music")}</p>}
 
-          {isPlaying && <p className="text-xs text-blue-400 animate-pulse mt-1.5 flex items-center gap-1">🔊 {t("page_speaking")}</p>}
-          {breakTimer !== null && <p className="text-xs text-green-400 animate-pulse mt-1.5 flex items-center gap-1"><Clock size={12} className="animate-pulse" />{t("page_break_remaining", { time: formatBreakTime(breakTimer) })}</p>}
-          {isRelaxing && <p className="text-xs text-green-400/60 mt-1.5 flex items-center gap-1 animate-pulse"><Play size={12} className="animate-pulse" />🎵 {t("page_relax_music")}</p>}
-        </div>
-      </header>
-
+      {/* Dev menu */}
       <AnimatePresence>
         {showDevMenu && isDevMode && (
           <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="fixed top-16 right-4 z-[9999] w-80 max-h-[500px] overflow-y-auto bg-gray-900/95 backdrop-blur-md text-white rounded-xl shadow-2xl p-4 border border-gray-700">
@@ -1630,125 +1632,123 @@ function LearnInner() {
       <HaqCoinAnimation amount={ex.hayqEarned} show={!!ex.showCoinAnimation} />
       <CorrectAnswerEffect show={showCorrectEffect} intensity={ex.score >= 0.98 ? "perfect" : "normal"} />
 
+      {/* Stats panel */}
       <AnimatePresence>
         {showStatsPanel && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden border-b border-white/20 dark:border-white/5">
-            <div className="container-main py-3">
-              <GlassCard variant="premium" className="p-4">
-                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
-                  <div><div className="text-lg font-bold text-emerald-500">{stats.correct}</div><div className="text-[10px] text-gray-500 dark:text-gray-400">{t("page_correct")}</div></div>
-                  <div><div className="text-lg font-bold text-red-500">{stats.total - stats.correct}</div><div className="text-[10px] text-gray-500 dark:text-gray-400">{t("page_wrong")}</div></div>
-                  <div><div className="text-lg font-bold text-yellow-500">{stats.hayqEarned}</div><div className="text-[10px] text-gray-500 dark:text-gray-400">HAYQ</div></div>
-                  <div><div className="text-lg font-bold text-emerald-500">{stats.seedsEarned}</div><div className="text-[10px] text-gray-500 dark:text-gray-400">🌱 {t("page_seeds")}</div></div>
-                  <div><div className="text-lg font-bold text-orange-500">{stats.bestStreak}</div><div className="text-[10px] text-gray-500 dark:text-gray-400">{t("page_best_streak")}</div></div>
-                  <div><div className="text-lg font-bold text-purple-500">{formatTime(stats.timeSpent)}</div><div className="text-[10px] text-gray-500 dark:text-gray-400">{t("page_time")}</div></div>
-                </div>
-                <div className="mt-2 text-center text-xs text-blue-500">{t("page_online_mode_detail", { native, learning: learningLang, wav: isWAVAvailable ? t("page_wav_tts") : t("page_tts_only") })}</div>
-              </GlassCard>
-            </div>
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden mb-4">
+            <GlassCard variant="premium" className="p-4">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+                <div><div className="text-lg font-bold text-emerald-500">{stats.correct}</div><div className="text-[10px] text-gray-500 dark:text-gray-400">{t("page_correct")}</div></div>
+                <div><div className="text-lg font-bold text-red-500">{stats.total - stats.correct}</div><div className="text-[10px] text-gray-500 dark:text-gray-400">{t("page_wrong")}</div></div>
+                <div><div className="text-lg font-bold text-yellow-500">{stats.hayqEarned}</div><div className="text-[10px] text-gray-500 dark:text-gray-400">HAYQ</div></div>
+                <div><div className="text-lg font-bold text-emerald-500">{stats.seedsEarned}</div><div className="text-[10px] text-gray-500 dark:text-gray-400">🌱 {t("page_seeds")}</div></div>
+                <div><div className="text-lg font-bold text-orange-500">{stats.bestStreak}</div><div className="text-[10px] text-gray-500 dark:text-gray-400">{t("page_best_streak")}</div></div>
+                <div><div className="text-lg font-bold text-purple-500">{formatTime(stats.timeSpent)}</div><div className="text-[10px] text-gray-500 dark:text-gray-400">{t("page_time")}</div></div>
+              </div>
+              <div className="mt-2 text-center text-xs text-blue-500">{t("page_online_mode_detail", { native, learning: learningLang, wav: isWAVAvailable ? t("page_wav_tts") : t("page_tts_only") })}</div>
+            </GlassCard>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="container-main py-6">
-        <div className="flex flex-col items-center gap-6">
-          <div className="min-h-[80px] w-full flex items-start justify-center"><NuriSpeech text={ex.nuriSpeech} mood={ex.nuriMood} /></div>
-          {ex.customImage ? (<div className="w-[100px] h-[100px] relative"><img src={ex.customImage} alt={t("page_nuri")} className="w-full h-full object-contain" /></div>) : (<Nuri mood={ex.nuriMood} size={100} glow={ex.state === "correct"} />)}
+      {/* Main content */}
+      <div className="flex flex-col items-center gap-6">
+        <div className="min-h-[80px] w-full flex items-start justify-center"><NuriSpeech text={ex.nuriSpeech} mood={ex.nuriMood} /></div>
+        {ex.customImage ? (<div className="w-[100px] h-[100px] relative"><img src={ex.customImage} alt={t("page_nuri")} className="w-full h-full object-contain" /></div>) : (<Nuri mood={ex.nuriMood} size={100} glow={ex.state === "correct"} />)}
 
-          <GlassCard variant="premium" className="w-full max-w-2xl p-6 min-h-[320px] flex flex-col">
-            {isRetryPhase && (<p className="text-xs font-black uppercase tracking-widest text-purple-400 mb-2 flex items-center gap-1"><Brain size={14} /> {t("page_review_mistake")}</p>)}
+        <GlassCard variant="premium" className="w-full max-w-2xl p-6 min-h-[320px] flex flex-col">
+          {isRetryPhase && (<p className="text-xs font-black uppercase tracking-widest text-purple-400 mb-2 flex items-center gap-1"><Brain size={14} /> {t("page_review_mistake")}</p>)}
 
-            <div className="flex items-start justify-between gap-3 mb-2">
-              <h3 className="text-lg font-bold flex-1 whitespace-pre-line">
-                {current.prompt?.[native] ?? current.prompt?.["en"] ?? ""}
-              </h3>
-              
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <button
-                  onClick={() => {
-                    let promptText = current.prompt?.[native] || current.prompt?.en || "";
-                    playAudioWithFallback(promptText, native, "prompt").catch(() => {});
-                  }}
-                  className="p-2 rounded-xl bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 transition-colors"
-                  title={t("page_listen")}
-                >
-                  <Volume2 size={18} />
-                </button>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/40 dark:bg-white/10 text-gray-500 dark:text-gray-400">{ex.index + 1}/{lesson.exercises?.length}</span>
-              </div>
+          <div className="flex items-start justify-between gap-3 mb-2">
+            <h3 className="text-lg font-bold flex-1 whitespace-pre-line">
+              {current.prompt?.[native] ?? current.prompt?.["en"] ?? ""}
+            </h3>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                onClick={() => {
+                  let promptText = current.prompt?.[native] || current.prompt?.en || "";
+                  playAudioWithFallback(promptText, native, "prompt").catch(() => {});
+                }}
+                className="p-2 rounded-xl bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 transition-colors"
+                title={t("page_listen")}
+              >
+                <Volume2 size={18} />
+              </button>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/40 dark:bg-white/10 text-gray-500 dark:text-gray-400">{ex.index + 1}/{lesson.exercises?.length}</span>
             </div>
+          </div>
 
-            <div className="min-h-[40px] mb-4">
-              {(current.hint && (ex.state === "incorrect") && current.hint[native]) && (
-                <p className="text-sm text-amber-400 flex items-center gap-2"><Sparkles size={14} />{current.hint[native]}</p>
-              )}
-            </div>
-
-            {ex.state === "incorrect" && attempts < 2 && (<p className="text-amber-500 text-sm mb-3 font-bold flex items-center gap-2"><AlertCircle size={14} />{t("page_attempts_left", { count: attemptsLeft })}</p>)}
-
-            {ex.state === "incorrect" && attempts >= 2 && (
-              <div className="mb-4 p-4 bg-blue-50/50 dark:bg-blue-950/30 backdrop-blur-sm border border-blue-200/30 dark:border-blue-800/30 rounded-xl">
-                <p className="text-xs font-black uppercase tracking-widest text-blue-500 mb-2 flex items-center gap-1"><BookOpen size={12} /> {t("page_lets_learn_from_answer")}</p>
-                <p className="text-lg font-bold mb-2">✅ {current.targetAnswer}</p>
-                {current.acceptableAnswers && current.acceptableAnswers.length > 1 && (<p className="text-xs text-gray-500 dark:text-gray-400">{t("page_also_valid")}: {current.acceptableAnswers.slice(1, 4).join(", ")}</p>)}
-                {current.hint?.[native] && (<p className="text-xs text-gray-500 dark:text-gray-400 mt-2">💡 {current.hint[native]}</p>)}
-              </div>
-            )}
-
-            <div className="mt-4 flex-1 flex flex-col justify-center">
-              {current.type === "word_order" && current.words ? (
-                <WordOrderInput selected={selectedWords} available={availWords} onSelect={(w) => { setSW([...selectedWords, w]); setAW(availWords.filter((x) => x !== w)); }} onDeselect={(w) => { setAW([...availWords, w]); setSW(selectedWords.filter((x) => x !== w)); }} disabled={ex.state !== "idle"} t={t} />
-              ) : current.type === "multiple_choice" && current.options ? (
-                <MultipleChoiceInput options={current.options} targetAnswer={current.targetAnswer || ""} userAnswer={ex.userAnswer} state={ex.state} onSelect={(opt) => { if (ex.state === "idle") { setEx({ ...ex, userAnswer: opt }); setTimeout(() => submitRef.current?.(opt), 50); } }} disabled={ex.state !== "idle"} />
-              ) : current.type === "match_pairs" && current.pairs ? (
-                <MatchPairsInput leftItems={matchLeftItems} rightItems={matchRightItems} matched={matchPairsMap} onMatch={(left, right) => { const newMap = { ...matchPairsMap, [left]: right }; setMatchPairsMap(newMap); setEx((prev) => ({ ...prev, matchPairsAnswer: newMap })); setMatchRightItems((prev) => prev.filter((r) => r !== right)); }} onUnmatch={(left) => { const newMap = { ...matchPairsMap }; const right = newMap[left]; delete newMap[left]; setMatchPairsMap(newMap); setEx((prev) => ({ ...prev, matchPairsAnswer: newMap })); if (right) setMatchRightItems((prev) => [...prev, right]); }} disabled={ex.state !== "idle"} onPlayAudio={playMatchAudio} native={native} learningLang={learningLang} />
-              ) : current.type === "listening" && current.ttsText ? (
-                <ListeningInput ttsText={current.ttsText} ttsLang={current.ttsLang || "hy"} promptText={current.prompt[native] ?? current.prompt["en"]} value={ex.userAnswer} onChange={(val: string) => setEx({ ...ex, userAnswer: val })} disabled={ex.state !== "idle"} onSpeak={handleSpeak} isSpeaking={isPlaying} t={t} />
-              ) : (
-                <FreeTextInput value={ex.userAnswer} onChange={(val: string) => setEx({ ...ex, userAnswer: val })} disabled={ex.state !== "idle"} placeholder={t("page_enter_your_answer")} onSpeak={handleSpeak} textToSpeak={ex.userAnswer} />
-              )}
-            </div>
-          </GlassCard>
-
-          <div className="w-full max-w-2xl h-[240px] overflow-hidden">
-            {ex.state === "idle" ? (
-              <div className="flex gap-3">
-                {current?.type !== "multiple_choice" && (
-                  <button 
-                    onClick={() => submit()} 
-                    disabled={ex.state !== "idle"}
-                    className="flex-1 py-4 text-sm flex items-center justify-center gap-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Send size={18} />{t("page_check_enter")}
-                  </button>
-                )}
-              </div>
-            ) : ex.state === "incorrect" && attempts < 2 ? (
-              <button onClick={retrySameStep} className="w-full py-4 text-sm flex items-center justify-center gap-2 rounded-xl border border-white/20 dark:border-gray-700 hover:bg-white/10 dark:hover:bg-gray-800 transition-colors font-medium"><RefreshCw size={18} />{t("page_try_again_left", { count: attemptsLeft })}</button>
-            ) : (
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`border rounded-xl p-5 backdrop-blur-sm ${ex.state === "correct" ? "border-emerald-500/30 bg-emerald-500/10" : "border-red-500/30 bg-red-500/10"}`}>
-                <div className="flex items-start gap-3">
-                  <div className="mt-0.5">{ex.state === "correct" ? <CheckCircle size={24} className="text-emerald-500" /> : <XCircle size={24} className="text-red-500" />}</div>
-                  <div className="flex-1">
-                    <p className="font-medium">{translateFeedback(ex.feedback, locale)}</p>
-                    {ex.corrections && ex.corrections.length > 0 && (<div className="mt-2 text-sm text-gray-600 dark:text-gray-400"><ul className="list-disc list-inside">{ex.corrections.map((c) => (typeof c === "string" ? c.trim() : "")).filter((c) => c.length > 0).map((c, i) => (<li key={i}>{c}</li>))}</ul></div>)}
-                    {ex.hayqEarned > 0 && (<div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-500/20 text-yellow-500 text-xs font-bold"><Coins size={12} /> +{ex.hayqEarned} HAYQ</div>)}
-                  </div>
-                </div>
-                {ex.state === "correct" ? (
-                  <div className="mt-4 w-full h-1.5 bg-emerald-500/20 rounded-full overflow-hidden"><motion.div initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 2.2, ease: "linear" }} className="h-full bg-emerald-500" /></div>
-                ) : (
-                  <>
-                    <div className="mt-4 w-full h-1.5 bg-red-500/20 rounded-full overflow-hidden"><motion.div initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 2.8, ease: "linear" }} className="h-full bg-red-500" /></div>
-                    <button onClick={() => nextRef.current()} className="w-full mt-4 py-3 rounded-xl bg-purple-500 text-white font-bold hover:bg-purple-600 transition flex items-center justify-center gap-2">{t("page_continue")} →</button>
-                  </>
-                )}
-              </motion.div>
+          <div className="min-h-[40px] mb-4">
+            {(current.hint && (ex.state === "incorrect") && current.hint[native]) && (
+              <p className="text-sm text-amber-400 flex items-center gap-2"><Sparkles size={14} />{current.hint[native]}</p>
             )}
           </div>
+
+          {ex.state === "incorrect" && attempts < 2 && (<p className="text-amber-500 text-sm mb-3 font-bold flex items-center gap-2"><AlertCircle size={14} />{t("page_attempts_left", { count: attemptsLeft })}</p>)}
+
+          {ex.state === "incorrect" && attempts >= 2 && (
+            <div className="mb-4 p-4 bg-blue-50/50 dark:bg-blue-950/30 backdrop-blur-sm border border-blue-200/30 dark:border-blue-800/30 rounded-xl">
+              <p className="text-xs font-black uppercase tracking-widest text-blue-500 mb-2 flex items-center gap-1"><BookOpen size={12} /> {t("page_lets_learn_from_answer")}</p>
+              <p className="text-lg font-bold mb-2">✅ {current.targetAnswer}</p>
+              {current.acceptableAnswers && current.acceptableAnswers.length > 1 && (<p className="text-xs text-gray-500 dark:text-gray-400">{t("page_also_valid")}: {current.acceptableAnswers.slice(1, 4).join(", ")}</p>)}
+              {current.hint?.[native] && (<p className="text-xs text-gray-500 dark:text-gray-400 mt-2">💡 {current.hint[native]}</p>)}
+            </div>
+          )}
+
+          <div className="mt-4 flex-1 flex flex-col justify-center">
+            {current.type === "word_order" && current.words ? (
+              <WordOrderInput selected={selectedWords} available={availWords} onSelect={(w) => { setSW([...selectedWords, w]); setAW(availWords.filter((x) => x !== w)); }} onDeselect={(w) => { setAW([...availWords, w]); setSW(selectedWords.filter((x) => x !== w)); }} disabled={ex.state !== "idle"} t={t} />
+            ) : current.type === "multiple_choice" && current.options ? (
+              <MultipleChoiceInput options={current.options} targetAnswer={current.targetAnswer || ""} userAnswer={ex.userAnswer} state={ex.state} onSelect={(opt) => { if (ex.state === "idle") { setEx({ ...ex, userAnswer: opt }); setTimeout(() => submitRef.current?.(opt), 50); } }} disabled={ex.state !== "idle"} />
+            ) : current.type === "match_pairs" && current.pairs ? (
+              <MatchPairsInput leftItems={matchLeftItems} rightItems={matchRightItems} matched={matchPairsMap} onMatch={(left, right) => { const newMap = { ...matchPairsMap, [left]: right }; setMatchPairsMap(newMap); setEx((prev) => ({ ...prev, matchPairsAnswer: newMap })); setMatchRightItems((prev) => prev.filter((r) => r !== right)); }} onUnmatch={(left) => { const newMap = { ...matchPairsMap }; const right = newMap[left]; delete newMap[left]; setMatchPairsMap(newMap); setEx((prev) => ({ ...prev, matchPairsAnswer: newMap })); if (right) setMatchRightItems((prev) => [...prev, right]); }} disabled={ex.state !== "idle"} onPlayAudio={playMatchAudio} native={native} learningLang={learningLang} />
+            ) : current.type === "listening" && current.ttsText ? (
+              <ListeningInput ttsText={current.ttsText} ttsLang={current.ttsLang || "hy"} promptText={current.prompt[native] ?? current.prompt["en"]} value={ex.userAnswer} onChange={(val: string) => setEx({ ...ex, userAnswer: val })} disabled={ex.state !== "idle"} onSpeak={handleSpeak} isSpeaking={isPlaying} t={t} />
+            ) : (
+              <FreeTextInput value={ex.userAnswer} onChange={(val: string) => setEx({ ...ex, userAnswer: val })} disabled={ex.state !== "idle"} placeholder={t("page_enter_your_answer")} onSpeak={handleSpeak} textToSpeak={ex.userAnswer} />
+            )}
+          </div>
+        </GlassCard>
+
+        <div className="w-full max-w-2xl h-[240px] overflow-hidden">
+          {ex.state === "idle" ? (
+            <div className="flex gap-3">
+              {current?.type !== "multiple_choice" && (
+                <button
+                  onClick={() => submit()}
+                  disabled={ex.state !== "idle"}
+                  className="flex-1 py-4 text-sm flex items-center justify-center gap-2 rounded-xl bg-red-600 text-white font-bold hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Send size={18} />{t("page_check_enter")}
+                </button>
+              )}
+            </div>
+          ) : ex.state === "incorrect" && attempts < 2 ? (
+            <button onClick={retrySameStep} className="w-full py-4 text-sm flex items-center justify-center gap-2 rounded-xl border border-white/20 dark:border-gray-700 hover:bg-white/10 dark:hover:bg-gray-800 transition-colors font-medium"><RefreshCw size={18} />{t("page_try_again_left", { count: attemptsLeft })}</button>
+          ) : (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={`border rounded-xl p-5 backdrop-blur-sm ${ex.state === "correct" ? "border-emerald-500/30 bg-emerald-500/10" : "border-red-500/30 bg-red-500/10"}`}>
+              <div className="flex items-start gap-3">
+                <div className="mt-0.5">{ex.state === "correct" ? <CheckCircle size={24} className="text-emerald-500" /> : <XCircle size={24} className="text-red-500" />}</div>
+                <div className="flex-1">
+                  <p className="font-medium">{translateFeedback(ex.feedback, locale)}</p>
+                  {ex.corrections && ex.corrections.length > 0 && (<div className="mt-2 text-sm text-gray-600 dark:text-gray-400"><ul className="list-disc list-inside">{ex.corrections.map((c) => (typeof c === "string" ? c.trim() : "")).filter((c) => c.length > 0).map((c, i) => (<li key={i}>{c}</li>))}</ul></div>)}
+                  {ex.hayqEarned > 0 && (<div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-500/20 text-yellow-500 text-xs font-bold"><Coins size={12} /> +{ex.hayqEarned} HAYQ</div>)}
+                </div>
+              </div>
+              {ex.state === "correct" ? (
+                <div className="mt-4 w-full h-1.5 bg-emerald-500/20 rounded-full overflow-hidden"><motion.div initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 2.2, ease: "linear" }} className="h-full bg-emerald-500" /></div>
+              ) : (
+                <>
+                  <div className="mt-4 w-full h-1.5 bg-red-500/20 rounded-full overflow-hidden"><motion.div initial={{ width: "0%" }} animate={{ width: "100%" }} transition={{ duration: 2.8, ease: "linear" }} className="h-full bg-red-500" /></div>
+                  <button onClick={() => nextRef.current()} className="w-full mt-4 py-3 rounded-xl bg-purple-500 text-white font-bold hover:bg-purple-600 transition flex items-center justify-center gap-2">{t("page_continue")} →</button>
+                </>
+              )}
+            </motion.div>
+          )}
         </div>
       </div>
 
+      {/* Exit confirm */}
       <AnimatePresence>
         {showExitConfirm && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[10000] flex items-center justify-center p-6 bg-black/50 backdrop-blur-sm" onClick={() => setShowExitConfirm(false)}>
@@ -1767,6 +1767,7 @@ function LearnInner() {
         )}
       </AnimatePresence>
 
+      {/* Toast */}
       <AnimatePresence>
         {toastMessage && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className={`fixed bottom-28 left-1/2 -translate-x-1/2 z-50 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm border px-6 py-3 max-w-sm rounded-xl text-center shadow-xl ${toastType === "success" ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-400" : toastType === "error" ? "border-red-500/30 text-red-600 dark:text-red-400" : "border-blue-500/30 text-blue-600 dark:text-blue-400"}`}>
@@ -1774,13 +1775,13 @@ function LearnInner() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </PageShell>
   );
 }
 
 export default function LearnPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-transparent dark:bg-transparent"><div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin border-red-600" /></div>}>
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-transparent"><Loader2 className="animate-spin text-red-600" size={40} /></div>}>
       <LearnInner />
     </Suspense>
   );

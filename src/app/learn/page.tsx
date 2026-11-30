@@ -6,7 +6,7 @@ import { offlineLessonEngine } from "@/lib/offline/OfflineLessonEngine";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Heart, Coins, CheckCircle, XCircle, Volume2, RefreshCw, Send,
+  ArrowLeft, Heart, Coins, CheckCircle, XCircle, Volume2, RefreshCw, Send,
   Trophy, Clock, Sparkles, Brain, Flame, BarChart3, Loader2, BookOpen,
   AlertCircle, Play, VolumeOff, GraduationCap, Gamepad2, Wrench, ArrowRight, Star
 } from "lucide-react";
@@ -538,11 +538,8 @@ function LearnInner() {
   const params = useSearchParams();
   const lessonId = params?.get("lesson") ?? "";
   const pairParam = params?.get("pair") as LangPair | null;
-
-  // ✅ Bug #3 FIX: only show Dev menu in development OR with ?dev=1 (for QA)
-  const isDevMode =
-    process.env.NODE_ENV === "development" ||
-    params?.get("dev") === "1";
+  
+  const isDevMode = true;
   const [showDevMenu, setShowDevMenu] = useState(false);
 
   const { onCorrect, onWrong, onLessonComplete, setPage } = useNuri();
@@ -659,7 +656,7 @@ function LearnInner() {
   const progress = lesson ? (ex.index / (lesson.exercises?.length || 1)) * 100 : 0;
   const attemptsLeft = Math.max(0, 3 - attempts);
 
-  const isGuided = ['multiple_choice', 'match_pairs', 'listening'].includes(current?.type as string);
+  const isGuided = ['multiple_choice', 'match_pairs', 'listening', 'letter_box'].includes(current?.type as string);
 
   const toggleMode = useCallback(() => {
     setIsProfessional((prev) => {
@@ -804,7 +801,7 @@ function LearnInner() {
 
   useEffect(() => {
     if (!audioEnabled || !current || !isAudioReady) return;
-
+    
     let promptText = current.prompt?.[native] || current.prompt?.en || "";
     if (!promptText) return;
     if (autoPlayTimeoutRef.current) clearTimeout(autoPlayTimeoutRef.current);
@@ -889,10 +886,10 @@ function LearnInner() {
       }
 
       const vocab = Array.isArray(l.vocabulary) ? l.vocabulary : [];
-
+      
       const masteryData = loadMastery();
       const now = Date.now();
-
+      
       const dueForReview = vocab.filter((v: any) => {
         const m = masteryData[v.id];
         return m && m.nextReviewDate <= now && m.level < 5;
@@ -900,11 +897,11 @@ function LearnInner() {
 
       const reviewWords = dueForReview.map((v: any) => ({ ...v, isReview: true }));
       const newWords = vocab.filter((v: any) => !dueForReview.includes(v)).map((v: any) => ({ ...v, isReview: false }));
-
+      
       setVocabList([...reviewWords, ...newWords]);
 
       let originalExercises: MultiExercise[] = Array.isArray(l.exercises) ? l.exercises : [];
-
+      
       originalExercises = originalExercises.map((ex: any) => {
         if (ex.type === 'word_order' && typeof ex.targetAnswer === 'string') {
           const correctWords = ex.targetAnswer.match(/\S+/g) || [];
@@ -1110,26 +1107,26 @@ function LearnInner() {
             updateQuestProgress("earn_hayq", hayq);
           } catch {}
           setEx((s) => ({ ...s, state: "correct", feedback: t("page_all_pairs_correct"), score: 1, hayqEarned: hayq, corrections: [], nuriMood: "excited", nuriSpeech: randomLine("correct_perfect", native), customImage: "/images/nuri/nuri-encouraging.png", showHint: false, showCoinAnimation: true }));
-
+          
           if (session && current) {
             setSession(prev => prev ? logEvent(prev, current.id, 'correct') : prev);
           }
 
           setTimeout(() => { setEx((s) => ({ ...s, showCoinAnimation: false })); }, 2500);
-
+          
           setTimeout(() => {
             if (!advancingRef.current) {
               advancingRef.current = true;
               try { nextRef.current?.(); } catch {}
             }
           }, 2500);
-
+          
           return;
         }
 
         setEx((s) => ({ ...s, state: "incorrect", feedback: t("page_some_pairs_correct", { correct: correctCount, total: totalPairs }), nuriMood: "sad", nuriSpeech: randomLine("almost", native), customImage: "/images/nuri/nuri-confused.png", showHint: false }));
         const newAttempts = attempts + 1; setAttempts(newAttempts);
-
+        
         if (session && current) {
           setSession(prev => prev ? logEvent(prev, current.id, 'incorrect') : prev);
         }
@@ -1137,7 +1134,7 @@ function LearnInner() {
         if (newAttempts >= 2 && !isGuided) {
           try { const updated = deductHeart(); setHearts(updated.hearts); } catch {}
           if (lesson) logMistake(lesson.id, current, newAttempts, false);
-
+          
           if (session && current) {
             setSession(prev => prev ? logEvent(prev, current.id, 'revealed') : prev);
           }
@@ -1178,7 +1175,7 @@ function LearnInner() {
 
         if (!correct) {
           const newAttempts = attempts + 1; setAttempts(newAttempts);
-
+          
           if (session && current) {
             setSession(prev => prev ? logEvent(prev, current.id, 'incorrect') : prev);
           }
@@ -1186,7 +1183,7 @@ function LearnInner() {
           if (newAttempts >= 2 && !isGuided) {
             try { const updated = deductHeart(); setHearts(updated.hearts); } catch {}
             if (lesson) logMistake(lesson.id, current, newAttempts, false);
-
+            
             if (session && current) {
               setSession(prev => prev ? logEvent(prev, current.id, 'revealed') : prev);
             }
@@ -1198,7 +1195,7 @@ function LearnInner() {
           setCurrentStreak((prev) => { const ns = prev + 1; setStats((s) => ({ ...s, streaks: s.streaks + 1, bestStreak: Math.max(s.bestStreak, ns) })); return ns; });
           setShowCorrectEffect(true); setTimeout(() => setShowCorrectEffect(false), 2200);
           setEx((s) => ({ ...s, state: "correct", feedback: data.feedback || t("page_correct"), score, hayqEarned: hayq, corrections: data.corrections, nuriMood: score >= 0.98 ? "excited" : "happy", nuriSpeech: randomLine(score >= 0.98 ? "correct_perfect" : "correct", native), customImage: "/images/nuri/nuri-encouraging.png", showHint: false, showCoinAnimation: true }));
-
+          
           if (session && current) {
             setSession(prev => prev ? logEvent(prev, current.id, 'correct') : prev);
           }
@@ -1217,21 +1214,21 @@ function LearnInner() {
         }
 
         if (current.targetAnswer) {
-          const matchedWord = vocabList.find((v: any) =>
-            v.en === current.targetAnswer ||
-            v.hy === current.targetAnswer ||
+          const matchedWord = vocabList.find((v: any) => 
+            v.en === current.targetAnswer || 
+            v.hy === current.targetAnswer || 
             v.ru === current.targetAnswer
           );
           const wordKey = matchedWord ? matchedWord.id : current.targetAnswer;
-
+          
           const masteryData = loadMastery();
           const prevLevel = masteryData[wordKey]?.level || 0;
-
+          
           updateMastery(wordKey, correct ? score : 0);
-
+          
           const newMastery = loadMastery();
           const newLevel = newMastery[wordKey]?.level || 0;
-
+          
           if (prevLevel < 5 && newLevel === 5) {
             const bonus = 50;
             const rewards = loadRewards();
@@ -1267,7 +1264,7 @@ function LearnInner() {
 
   const completeLesson = useCallback(() => {
     if (!lesson) return;
-
+    
     if (session) {
       const summary = summarizeSession(session);
       console.log("📊 Session Summary:", summary);

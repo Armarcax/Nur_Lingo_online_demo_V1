@@ -1,3 +1,4 @@
+
 // src/app/page.tsx
 "use client";
 
@@ -26,16 +27,19 @@ import {
   XCircle,
   Car,
   ShieldAlert,
+  GraduationCap,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Nuri, { NuriSpeech, type NuriMood } from "@/components/Nuri";
 import ThemeToggle from "@/components/ThemeToggle";
 import { NuriRain } from "@/components/NuriRain";
+import BottomNav from "@/components/BottomNav";
 import {
   syncHearts,
   loadQuests,
   claimReward,
   addRewards,
+  getTodayDailyXP,
   type UserRewards,
   type Quest,
 } from "@/lib/rewards/seeds";
@@ -68,14 +72,16 @@ interface ModuleCard {
   shadow: string;
 }
 
-// ─── CONSTANTS ────────────────────────────────────────────────────────
-
-const LANGUAGE_OPTIONS: ReadonlyArray<{
+interface LanguageOption {
   code: LangCode;
   label: string;
   flag: string;
   color: string;
-}> = [
+}
+
+// ─── CONSTANTS ────────────────────────────────────────────────────────
+
+const LANGUAGE_OPTIONS: LanguageOption[] = [
   { code: "hy", label: "Հայերեն", flag: "🇦🇲", color: "text-red-400" },
   { code: "en", label: "English", flag: "🇬🇧", color: "text-blue-400" },
   { code: "ru", label: "Русский", flag: "🇷🇺", color: "text-green-400" },
@@ -134,263 +140,316 @@ const EXTRA_TR: Record<string, Record<string, string>> = {
     ru: "Языки",
   },
   onboarding_path_languages_desc: {
-    hy: "Սովորիր 3 լեզու Նուրիի հետ",
-    en: "Learn 3 languages with Nuri",
-    ru: "Учи 3 языка с Нури",
+    hy: "Հայերեն, անգլերեն, ռուսերեն",
+    en: "Armenian, English, Russian",
+    ru: "Армянский, английский, русский",
   },
   onboarding_path_drive: {
-    hy: "Վարորդական թեստ",
-    en: "Drive Test",
-    ru: "Водительский тест",
+    hy: "Վարորդական",
+    en: "Driver's Test",
+    ru: "Вождение",
   },
   onboarding_path_drive_desc: {
-    hy: "10 թեստ, 1050 հարց",
-    en: "10 tests, 1050 questions",
-    ru: "10 тестов, 1050 вопросов",
+    hy: "Թեստեր և ճանապարհային նշաններ",
+    en: "Tests and road signs",
+    ru: "Тесты и дорожные знаки",
   },
 };
 
-function tr(key: string, locale: LangCode, t: (k: string) => string): string {
-  const extra = EXTRA_TR[key];
-  if (extra) return extra[locale] || extra.en || extra.hy || t(key);
-  return t(key);
+function tr(key: string, lang: string, fallbackFn: (k: string) => string): string {
+  if (EXTRA_TR[key]?.[lang]) return EXTRA_TR[key][lang];
+  return fallbackFn(key);
 }
 
-const FALLBACK_STATS: HomeStats = {
-  streak: 0,
-  totalHAYQ: 0,
-  hearts: 5,
-  hasStarted: false,
-  dailyProgress: 0,
-  dailyGoal: 50,
-};
-
-const DEFAULT_DAILY_GOAL = 50;
-
-// ─── MODAL WRAPPER ───────────────────────────────────────────────────
+// ─── ACCESSIBLE MODAL COMPONENT ──────────────────────────────────────
 
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  labelledBy: string;
   children: React.ReactNode;
-  maxWidth?: string;
+  labelledBy: string;
   zIndex?: number;
 }
 
 function Modal({
   isOpen,
   onClose,
-  labelledBy,
   children,
-  maxWidth = "max-w-sm",
+  labelledBy,
   zIndex = 100,
 }: ModalProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  // Պահում ենք վերջին onClose ֆունկցիան՝
+  // առանց focus effect-ը ամեն render-ի ժամանակ վերագործարկելու
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
 
-    previousFocusRef.current = document.activeElement as HTMLElement | null;
-    const dialog = dialogRef.current;
-    if (!dialog) return;
+    const modalEl = modalRef.current;
+    if (!modalEl) return;
 
-    const focusable = dialog.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
+    const previouslyFocused = document.activeElement as HTMLElement | null;
 
-    const raf = requestAnimationFrame(() => first?.focus());
+    const getFocusableElements = () => {
+      return Array.from(
+        modalEl.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => {
+        return el.offsetWidth > 0 || el.offsetHeight > 0;
+      });
+    };
 
-    const onKeyDown = (e: KeyboardEvent) => {
+    // Բացման պահին ֆոկուսը տեղափոխում ենք Modal-ի ներս
+    const focusableElements = getFocusableElements();
+
+    if (focusableElements.length > 0) {
+      focusableElements[0].focus();
+    } else {
+      modalEl.focus();
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // ESC — փակել Modal-ը
       if (e.key === "Escape") {
-        onClose();
+        e.preventDefault();
+        onCloseRef.current();
         return;
       }
-      if (e.key !== "Tab" || focusable.length === 0) return;
-      if (e.shiftKey && document.activeElement === first) {
+
+      // Tab — ֆոկուսը պահել Modal-ի ներսում
+      if (e.key !== "Tab") return;
+
+      const elements = getFocusableElements();
+
+      if (elements.length === 0) {
         e.preventDefault();
-        last?.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
+        modalEl.focus();
+        return;
+      }
+
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+      const activeElement = document.activeElement;
+
+      // Shift + Tab առաջին տարրից → վերջին տարր
+      if (e.shiftKey && (activeElement === first || !modalEl.contains(activeElement))) {
         e.preventDefault();
-        first?.focus();
+        last.focus();
+        return;
+      }
+
+      // Tab վերջին տարրից → առաջին տարր
+      if (!e.shiftKey && (activeElement === last || !modalEl.contains(activeElement))) {
+        e.preventDefault();
+        first.focus();
       }
     };
 
-    dialog.addEventListener("keydown", onKeyDown);
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      cancelAnimationFrame(raf);
-      dialog.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = prevOverflow;
-      previousFocusRef.current?.focus?.();
+      document.removeEventListener("keydown", handleKeyDown);
+
+      // Փակվելուց հետո վերադարձնում ենք ֆոկուսը
+      // այն տարրին, որը Modal-ը բացել էր
+      if (previouslyFocused?.isConnected) {
+        previouslyFocused.focus();
+      }
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md"
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={labelledBy}
+          className="fixed inset-0 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
           style={{ zIndex }}
-          onClick={onClose}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              onCloseRef.current();
+            }
+          }}
         >
           <motion.div
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={labelledBy}
-            initial={{ scale: 0.9, y: 20 }}
-            animate={{ scale: 1, y: 0 }}
-            exit={{ scale: 0.9, y: 20 }}
+            ref={modalRef}
+            tabIndex={-1}
+            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+            transition={{ duration: 0.18 }}
+            className="w-full max-w-sm rounded-3xl p-6 bg-[var(--color-bg-card)] border border-white/20 dark:border-white/10 shadow-2xl relative outline-none"
             onClick={(e) => e.stopPropagation()}
-            className={`bg-white/90 dark:bg-gray-900/90 backdrop-blur-xl border border-white/40 dark:border-white/20 rounded-2xl p-6 ${maxWidth} w-full max-h-[80vh] overflow-y-auto shadow-2xl`}
           >
             {children}
           </motion.div>
-        </motion.div>
+        </div>
       )}
     </AnimatePresence>
   );
 }
 
-// ─── MAIN COMPONENT ──────────────────────────────────────────────────
+// ─── MAIN COMPONENT ───────────────────────────────────────────────────
 
-export default function Home() {
+export default function HomePage() {
   const router = useRouter();
-  const { t, locale, setLanguage } = useI18n();
+  const { t, locale } = useI18n();
   const lang = locale as LangCode;
 
-  const [stats, setStats] = useState<HomeStats | null>(null);
+  const [stats, setStats] = useState<HomeStats>({
+    streak: 0,
+    totalHAYQ: 0,
+    hearts: 5,
+    hasStarted: false,
+    dailyProgress: 0,
+    dailyGoal: 50,
+  });
+
+  const [rewards, setRewards] = useState<UserRewards | null>(null);
+  const [quests, setQuests] = useState<Quest[]>([]);
+  const [nuriMood, setNuriMood] = useState<NuriMood>("idle");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
   const [showStatsModal, setShowStatsModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [rewards, setRewards] = useState<UserRewards | null>(null);
-  const [quests, setQuests] = useState<Quest[]>([]);
-  const [nuriMood, setNuriMood] = useState<NuriMood>("happy");
-  const [isLoading, setIsLoading] = useState(true);
   const [isResetting, setIsResetting] = useState(false);
 
   const [currentNative, setCurrentNative] = useState<LangCode>("hy");
   const [currentLearning, setCurrentLearning] = useState<LangCode>("en");
   const [selectedNative, setSelectedNative] = useState<LangCode>("hy");
   const [selectedLearning, setSelectedLearning] = useState<LangCode>("en");
-
-  const [selectedFont, setSelectedFont] = useState("sans");
-  const [selectedColor, setSelectedColor] = useState("red");
-
-  const nuriTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (nuriTimerRef.current) clearTimeout(nuriTimerRef.current);
-      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
-    };
-  }, []);
-
-  const setMoodTemporarily = useCallback(
-    (mood: NuriMood, duration: number, resetTo: NuriMood = "happy") => {
-      setNuriMood(mood);
-      if (nuriTimerRef.current) clearTimeout(nuriTimerRef.current);
-      nuriTimerRef.current = setTimeout(() => setNuriMood(resetTo), duration);
-    },
-    []
-  );
+  const [savingSettings, setSavingSettings] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
-    const loadData = async () => {
-      setIsLoading(true);
-
+    async function loadData() {
       try {
-        const langConfigRaw = localStorage.getItem("nur_lang_config");
-        if (!langConfigRaw) {
+        setLoading(true);
+        setError(null);
+
+        const config = loadLangConfig();
+        const completed = localStorage.getItem("nurlingo_onboarding_complete");
+
+        if (!completed) {
           router.replace("/onboarding");
           return;
         }
-        const config = loadLangConfig();
-        if (cancelled) return;
+
         if (config) {
           setCurrentNative(config.native as LangCode);
-          setCurrentLearning(config.learning as LangCode);
           setSelectedNative(config.native as LangCode);
+          setCurrentLearning(config.learning as LangCode);
           setSelectedLearning(config.learning as LangCode);
+        } else {
+          if (!cancelled) router.replace("/onboarding");
+          return;
         }
-      } catch {
-        if (!cancelled) router.replace("/onboarding");
-        return;
-      }
 
-      setSelectedFont(localStorage.getItem("nur_font") || "sans");
-      setSelectedColor(localStorage.getItem("nur_color") || "red");
-
-      try {
-        const rewardsData = syncHearts();
+        const rewardsData = await syncHearts();
         if (cancelled) return;
+
         setRewards(rewardsData);
 
-        const questsData = loadQuests() || [];
-        if (cancelled) return;
-        setQuests(questsData);
+        const loadedQuests = loadQuests();
+        setQuests(loadedQuests);
 
-        const today = new Date().toISOString().split("T")[0];
-        const dailyActivity = rewardsData.dailyActivity?.[today] ?? 0;
-        const dailyGoal = rewardsData.dailyGoal ?? DEFAULT_DAILY_GOAL;
-        const totalHAYQ = rewardsData.totalHAYQ ?? 0;
-        const streak = rewardsData.streak ?? 0;
+        // Օրվա նպատակը կարդում ենք onboarding-ի պահած բանալիից։
+        const storedDailyGoalRaw = Number(
+          localStorage.getItem("nurlingo_daily_goal") ??
+          localStorage.getItem("nur_daily_goal")
+        );
 
-        if (cancelled) return;
+        const storedDailyGoal =
+          Number.isFinite(storedDailyGoalRaw) && storedDailyGoalRaw > 0
+            ? Math.min(storedDailyGoalRaw, 10000)
+            : 50;
+
+        // Օրական XP-ի ամսաթվային ստուգումը կատարվում է seeds.ts-ում։
+        const storedDailyXP = Math.min(
+          getTodayDailyXP(),
+          storedDailyGoal
+        );
+
         setStats({
-          streak,
-          totalHAYQ,
+          streak: rewardsData.streak ?? 0,
+          totalHAYQ: rewardsData.totalHAYQ ?? 0,
           hearts: rewardsData.hearts ?? 5,
-          hasStarted: totalHAYQ > 0 || streak > 0,
-          dailyProgress: Math.min(dailyActivity, dailyGoal),
-          dailyGoal,
+          hasStarted:
+            (rewardsData.totalXP ?? 0) > 0 ||
+            (rewardsData.streak ?? 0) > 0,
+          dailyProgress: storedDailyXP,
+          dailyGoal: storedDailyGoal,
         });
 
-        if (dailyActivity >= dailyGoal) {
-          setMoodTemporarily("excited", 3000, "happy");
+        if ((rewardsData.hearts ?? 5) <= 1) {
+          setNuriMood("sad");
+        } else if ((rewardsData.streak ?? 0) >= 7) {
+          setNuriMood("celebrating");
+        } else {
+          setNuriMood("happy");
         }
-      } catch (error) {
-        console.error("Failed to load data:", error);
-        if (!cancelled) setStats(FALLBACK_STATS);
+      } catch (err) {
+        console.error("Failed to load home page data:", err);
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load data");
+        }
       } finally {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) setLoading(false);
       }
-    };
+    }
 
     loadData();
-
     return () => {
       cancelled = true;
     };
-  }, [router, setMoodTemporarily]);
+  }, [router]);
+
+  const streak = stats.streak;
+  const totalHAYQ = stats.totalHAYQ;
+  const hearts = stats.hearts;
+
+  const dailyProgressPercent =
+    stats.dailyGoal > 0 && Number.isFinite(stats.dailyGoal)
+      ? Math.min(
+          100,
+          Math.max(0, (stats.dailyProgress / stats.dailyGoal) * 100)
+        )
+      : 0;
 
   const claimableQuests = useMemo(
-    () => quests.filter((q) => q.completed && !q.claimed),
+    () => quests.filter((q) => q.progress >= q.target && !q.claimed),
     [quests]
   );
   const claimableCount = claimableQuests.length;
 
-  const currentNativeInfo = LANG_BY_CODE[currentNative];
-  const currentLearningInfo = LANG_BY_CODE[currentLearning];
+  const handleClaimQuest = useCallback(
+    (questId: string) => {
+      const result = claimReward(questId);
+      if (!result) return;
 
-  const hearts = stats?.hearts ?? rewards?.hearts ?? 5;
-  const streak = stats?.streak ?? rewards?.streak ?? 0;
-  const totalHAYQ = stats?.totalHAYQ ?? rewards?.totalHAYQ ?? 0;
-
-  const openStatsModal = useCallback(() => setShowStatsModal(true), []);
+      const freshRewards = addRewards(result.hayq, result.seeds);
+      setRewards(freshRewards);
+      setQuests(loadQuests());
+      setStats((prev) => ({
+        ...prev,
+        totalHAYQ: freshRewards.totalHAYQ ?? prev.totalHAYQ,
+      }));
+      setNuriMood("celebrating");
+      setTimeout(() => setNuriMood("idle"), 2500);
+    },
+    []
+  );
 
   const openSettingsModal = useCallback(() => {
     const config = loadLangConfig();
@@ -398,134 +457,100 @@ export default function Home() {
       setSelectedNative(config.native as LangCode);
       setSelectedLearning(config.learning as LangCode);
     }
-    setSelectedFont(localStorage.getItem("nur_font") || "sans");
-    setSelectedColor(localStorage.getItem("nur_color") || "red");
     setShowSettingsModal(true);
   }, []);
 
-  const updateAppearance = useCallback((type: "font" | "color", value: string) => {
-    if (type === "font") {
-      setSelectedFont(value);
-      localStorage.setItem("nur_font", value);
-      document.documentElement.setAttribute("data-font", value);
-    } else {
-      setSelectedColor(value);
-      localStorage.setItem("nur_color", value);
-      document.documentElement.setAttribute("data-color", value);
-    }
+  const openStatsModal = useCallback(() => {
+    setShowStatsModal(true);
   }, []);
 
-  const handleClaimQuest = useCallback(
-    async (questId: string) => {
-      const quest = quests.find((q) => q.id === questId);
-      if (!quest || !quest.completed || quest.claimed) return;
+  const canSaveLanguages =
+    selectedNative !== selectedLearning &&
+    (selectedNative !== currentNative || selectedLearning !== currentLearning);
 
-      try {
-        const reward = claimReward(questId);
-        if (!reward) return;
+  const handleSaveLanguages = async () => {
+    if (!canSaveLanguages || savingSettings) return;
 
-        addRewards(reward.hayq ?? 0, reward.seeds ?? 0);
-        const questsData = loadQuests() || [];
-        setQuests(questsData);
-
-        const rewardsData = syncHearts();
-        setRewards(rewardsData);
-
-        setStats((prev) =>
-          prev
-            ? { ...prev, totalHAYQ: rewardsData.totalHAYQ ?? prev.totalHAYQ, hasStarted: true }
-            : prev
-        );
-
-        setMoodTemporarily("excited", 2000, "happy");
-      } catch (error) {
-        console.error("Failed to claim quest:", error);
-      }
-    },
-    [quests, setMoodTemporarily]
-  );
-
-  const handleSaveLanguage = useCallback(() => {
-    if (selectedNative === selectedLearning) return;
     try {
+      setSavingSettings(true);
+      const pair = `${selectedNative}-${selectedLearning}` as LangPair;
+
       saveLangConfig({
+        pair,
         native: selectedNative,
         learning: selectedLearning,
-        pair: `${selectedNative}-${selectedLearning}` as LangPair,
       });
-      setLanguage(selectedNative);
+
       setCurrentNative(selectedNative);
       setCurrentLearning(selectedLearning);
       setShowSettingsModal(false);
-      setMoodTemporarily("excited", 2000, "happy");
-    } catch (error) {
-      console.error("Failed to save language settings:", error);
-    }
-  }, [selectedNative, selectedLearning, setLanguage, setMoodTemporarily]);
 
-  // ✅ FIX: Force hard reload for onboarding reset to prevent weird transitions
-  const handleResetOnboarding = useCallback(() => {
+      if (typeof window !== "undefined") {
+        document.documentElement.lang = selectedNative;
+      }
+
+      setNuriMood("celebrating");
+      setTimeout(() => setNuriMood("idle"), 2000);
+    } catch (err) {
+      console.error("Failed to save language settings:", err);
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleResetOnboarding = () => {
     setIsResetting(true);
     try {
       const keysToRemove = [
         "nur_lang_config",
-        "nurlingo_rewards",
-        "nurlingo_quests",
-        "nurlingo_hearts",
-        "nurlingo_streak",
-        "nur_device_id",
-        "nur_lesson_mistakes_v2",
-        "nur_font",
-        "nur_color",
         "nurlingo_onboarding_complete",
         "nur_learning_mode",
+        "nur_daily_xp",
+        "nur_daily_goal",
+        "nur_audio_cache",
+        "nur_daily_xp_date",
+        "nurlingo_daily_goal",
       ];
-      for (const key of keysToRemove) localStorage.removeItem(key);
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
 
-      const allKeys = Object.keys(localStorage);
-      for (const key of allKeys) {
-        if (key.startsWith("wav_audio_")) {
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith("wav_audio_") || key.startsWith("dialogue_audio_"))) {
           localStorage.removeItem(key);
-          localStorage.removeItem(key + "_time");
         }
       }
 
-      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
-      resetTimerRef.current = setTimeout(() => {
-        setIsResetting(false);
-        setShowResetConfirm(false);
-        setShowSettingsModal(false);
-        // Hard reload forces the app to completely reset state
-        window.location.href = "/onboarding";
-      }, 500);
-    } catch (error) {
-      console.error("Failed to reset:", error);
+      sessionStorage.clear();
+      window.location.href = "/onboarding";
+    } catch (err) {
+      console.error("Reset failed:", err);
       setIsResetting(false);
-      setShowResetConfirm(false);
     }
-  }, []);
+  };
 
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-[#FFA500] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-[var(--color-text-muted)] text-sm font-medium">
+        <motion.div
+          animate={{ scale: [1, 1.1, 1] }}
+          transition={{ duration: 1.5, repeat: Infinity }}
+          className="flex flex-col items-center gap-3"
+        >
+          <div className="w-12 h-12 rounded-full border-4 border-red-500 border-t-transparent animate-spin" />
+          <span className="text-xs uppercase tracking-widest text-[var(--color-text-muted)] font-bold">
             {t("page_loading")}
-          </p>
-        </div>
+          </span>
+        </motion.div>
       </div>
     );
   }
 
-  if (!stats) {
+  if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-red-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-[var(--color-text-muted)] text-sm font-medium">
-            {t("home_error_title")}
-          </p>
+      <div className="min-h-screen flex items-center justify-center p-6 text-center">
+        <div className="max-w-md p-6 rounded-3xl bg-red-500/10 border border-red-500/20 backdrop-blur-md">
+          <p className="text-red-400 font-bold mb-2">{t("home_error_title")}</p>
+          <p className="text-sm text-[var(--color-text-secondary)]">{error}</p>
           <button
             type="button"
             onClick={() => window.location.reload()}
@@ -576,7 +601,7 @@ export default function Home() {
       </div>
 
       {/* MAIN CONTENT */}
-      <div className="relative z-10 flex flex-col items-center min-h-screen px-6 py-16">
+      <div className="relative z-10 flex flex-col items-center min-h-screen px-6 pt-12 pb-32">
         {/* NURI */}
         <motion.div
           animate={{ y: [0, -12, 0] }}
@@ -601,9 +626,36 @@ export default function Home() {
         <h1 className="text-5xl md:text-7xl font-black tracking-tighter mt-4 mb-1">
           <span className="text-shimmer">NUR Lingo</span>
         </h1>
-        <p className="text-[var(--color-text-muted)] text-sm font-bold uppercase tracking-[0.3em] mb-8">
+        <p className="text-[var(--color-text-muted)] text-sm font-bold uppercase tracking-[0.3em] mb-6">
           {t("page_subtitle")}
         </p>
+
+        {/* ═══════════ ՀԻՄՆԱԿԱՆ ՈՒՍՈՒՑՈՒՄ (LEARN) HERO CTA ═══════════ */}
+        <div className="w-full max-w-md mb-4">
+          <Link
+            href="/learn"
+            className="group relative flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-red-600 via-red-500 to-amber-500 text-white shadow-xl hover:shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all overflow-hidden border border-white/20"
+          >
+            <div className="flex items-center gap-3.5 z-10">
+              <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white shadow-inner flex-shrink-0 group-hover:scale-110 transition-transform">
+                <GraduationCap size={26} strokeWidth={2.5} />
+              </div>
+              <div className="text-left">
+                <span className="text-xs uppercase font-extrabold tracking-wider text-red-100/90 block">
+                  {t("home_daily_lesson")}
+                </span>
+                <span className="text-base font-black tracking-tight block">
+                  {t("home_start_learning")}
+                </span>
+              </div>
+            </div>
+            <div className="z-10 w-9 h-9 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white group-hover:translate-x-1 transition-transform">
+              <Sparkles size={18} />
+            </div>
+            {/* Shimmer reflection */}
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+          </Link>
+        </div>
 
         {/* 3 ԳԼԽԱՎՈՐ ՄՈԴՈՒԼՆԵՐԸ */}
         <div className="grid grid-cols-3 gap-3 w-full max-w-md mb-8">
@@ -686,7 +738,7 @@ export default function Home() {
             >
               <motion.div
                 initial={{ width: 0 }}
-                animate={{ width: `${(stats.dailyProgress / stats.dailyGoal) * 100}%` }}
+                animate={{ width: `${dailyProgressPercent}%` }}
                 className="h-full rounded-full bg-gradient-to-r from-[var(--palette-primary)] via-[var(--palette-accent)] to-[#0033A0]"
               />
             </div>
@@ -761,14 +813,6 @@ export default function Home() {
                 </div>
               </div>
             )}
-
-            <button
-              type="button"
-              onClick={() => setShowStatsModal(false)}
-              className="w-full mt-4 py-2.5 rounded-xl bg-gradient-to-r from-[var(--palette-primary)] to-[var(--palette-accent)] text-white font-bold text-sm"
-            >
-              {t("page_close")}
-            </button>
           </>
         )}
       </Modal>
@@ -780,9 +824,12 @@ export default function Home() {
         labelledBy="settings-modal-title"
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 id="settings-modal-title" className="text-lg font-bold text-[var(--color-text)] flex items-center gap-2">
-            <Settings size={20} className="text-[var(--color-text-secondary)]" />
-            {t("page_settings")}
+          <h3
+            id="settings-modal-title"
+            className="text-lg font-bold text-[var(--color-text)] flex items-center gap-2"
+          >
+            <Languages size={20} />
+            {t("page_languages")}
           </h3>
           <button
             type="button"
@@ -794,155 +841,94 @@ export default function Home() {
           </button>
         </div>
 
-        <div className="bg-white/40 dark:bg-white/5 rounded-xl p-3 mb-4">
-          <p className="text-xs text-[var(--color-text-muted)] mb-1">{t("page_current_languages")}</p>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-[var(--color-text-secondary)]">{t("page__native_")}</span>
-            <span className="font-bold text-[var(--color-text)]">
-              {currentNativeInfo?.flag} {currentNativeInfo?.label}
-            </span>
-            <span className="text-[var(--color-text-muted)]">→</span>
-            <span className="font-bold text-[var(--palette-accent)]">
-              {currentLearningInfo?.flag} {currentLearningInfo?.label}
-            </span>
-          </div>
-        </div>
-
         <div className="mb-4">
-          <label className="text-xs text-[var(--color-text-muted)] mb-2 block">
-            {t("page__native_")}
+          <label className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-bold block mb-2">
+            {t("page_native_lang")}
           </label>
           <div className="grid grid-cols-3 gap-2">
-            {LANGUAGE_OPTIONS.map((lng) => (
+            {LANGUAGE_OPTIONS.map((opt) => (
               <button
-                key={`native-${lng.code}`}
+                key={opt.code}
                 type="button"
-                onClick={() => setSelectedNative(lng.code)}
-                aria-pressed={selectedNative === lng.code}
-                className={`p-3 rounded-xl border-2 text-center transition-all ${
-                  selectedNative === lng.code
-                    ? `border-[var(--palette-accent)] bg-[var(--palette-accent)]/10 ${lng.color}`
-                    : "border-white/30 dark:border-white/10 bg-white/40 dark:bg-white/5 text-[var(--color-text-secondary)]"
+                onClick={() => setSelectedNative(opt.code)}
+                className={`p-2.5 rounded-xl border text-center transition-all ${
+                  selectedNative === opt.code
+                    ? "border-[var(--color-primary)] bg-[var(--color-primary)]/10 font-bold"
+                    : "border-white/20 dark:border-white/10 hover:bg-white/5"
                 }`}
               >
-                <div className="text-2xl">{lng.flag}</div>
-                <div className="text-[10px] font-medium mt-1">{lng.label}</div>
+                <div className="text-xl mb-1">{opt.flag}</div>
+                <div className="text-xs text-[var(--color-text)]">{opt.label}</div>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="mb-4">
-          <label className="text-xs text-[var(--color-text-muted)] mb-2 block">
-            {t("page__learning_")}
+        <div className="mb-6">
+          <label className="text-xs text-[var(--color-text-muted)] uppercase tracking-wider font-bold block mb-2">
+            {t("page_learning_lang")}
           </label>
           <div className="grid grid-cols-3 gap-2">
-            {LANGUAGE_OPTIONS.filter((l) => l.code !== selectedNative).map((lng) => (
-              <button
-                key={`learning-${lng.code}`}
-                type="button"
-                onClick={() => setSelectedLearning(lng.code)}
-                aria-pressed={selectedLearning === lng.code}
-                className={`p-3 rounded-xl border-2 text-center transition-all ${
-                  selectedLearning === lng.code
-                    ? `border-[var(--palette-accent)] bg-[var(--palette-accent)]/10 ${lng.color}`
-                    : "border-white/30 dark:border-white/10 bg-white/40 dark:bg-white/5 text-[var(--color-text-secondary)]"
-                }`}
-              >
-                <div className="text-2xl">{lng.flag}</div>
-                <div className="text-[10px] font-medium mt-1">{lng.label}</div>
-              </button>
-            ))}
+            {LANGUAGE_OPTIONS.map((opt) => {
+              const disabled = opt.code === selectedNative;
+              return (
+                <button
+                  key={opt.code}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => setSelectedLearning(opt.code)}
+                  className={`p-2.5 rounded-xl border text-center transition-all ${
+                    disabled
+                      ? "opacity-30 cursor-not-allowed border-transparent"
+                      : selectedLearning === opt.code
+                      ? "border-[var(--color-primary)] bg-[var(--color-primary)]/10 font-bold"
+                      : "border-white/20 dark:border-white/10 hover:bg-white/5"
+                  }`}
+                >
+                  <div className="text-xl mb-1">{opt.flag}</div>
+                  <div className="text-xs text-[var(--color-text)]">{opt.label}</div>
+                </button>
+              );
+            })}
           </div>
-          {selectedNative === selectedLearning && (
-            <p className="text-xs text-red-500 mt-2">⚠️ {t("page_language_same_error")}</p>
+        </div>
+
+        {selectedNative === selectedLearning && (
+          <p className="text-xs text-red-500 mb-4 text-center">
+            {t("page_languages_cannot_be_same")}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={handleSaveLanguages}
+          disabled={!canSaveLanguages || savingSettings}
+          className="w-full py-3 rounded-xl bg-gradient-to-r from-red-500 to-amber-500 text-white font-bold disabled:opacity-40 hover:opacity-90 transition shadow-lg"
+        >
+          {savingSettings ? (
+            <span className="flex items-center justify-center gap-2">
+              <Loader2 size={16} className="animate-spin" />
+              {t("page_saving")}
+            </span>
+          ) : (
+            t("page_save")
           )}
-        </div>
+        </button>
+
+        <hr className="my-4 border-white/20 dark:border-white/10" />
 
         <button
           type="button"
-          onClick={handleSaveLanguage}
-          disabled={selectedNative === selectedLearning}
-          className={`w-full py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 mb-6 ${
-            selectedNative === selectedLearning
-              ? "bg-white/20 dark:bg-white/5 text-[var(--color-text-muted)] cursor-not-allowed"
-              : "bg-gradient-to-r from-[var(--palette-primary)] to-[var(--palette-accent)] text-white hover:scale-105"
-          }`}
+          onClick={() => {
+            setShowSettingsModal(false);
+            setShowResetConfirm(true);
+          }}
+          className="w-full py-2.5 rounded-xl border border-red-500/30 text-red-500 hover:bg-red-500/10 transition text-xs font-bold flex items-center justify-center gap-2"
         >
-          <Languages size={16} />
-          {t("page_save_languages")}
+          <RotateCcw size={14} />
+          {t("page_reset_onboarding")}
         </button>
-
-        <div className="mb-6 pt-4 border-t border-white/20 dark:border-white/10">
-          <label className="text-xs text-[var(--color-text-muted)] mb-2 block font-bold">
-            🎨 Տառատեսակ
-          </label>
-          <div className="grid grid-cols-3 gap-2 mb-4">
-            {[
-              { id: "sans", label: "Sans", class: "font-sans" },
-              { id: "serif", label: "Serif", class: "font-serif" },
-              { id: "mono", label: "Mono", class: "font-mono" },
-            ].map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => updateAppearance("font", f.id)}
-                className={`p-2 rounded-xl border-2 transition-all ${f.class} ${
-                  selectedFont === f.id
-                    ? "border-[var(--palette-accent)] bg-[var(--palette-accent)]/10 text-[var(--color-text)]"
-                    : "border-white/20 dark:border-white/10 bg-white/40 dark:bg-white/5 text-[var(--color-text-secondary)]"
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-
-          <label className="text-xs text-[var(--color-text-muted)] mb-2 block font-bold">
-            🖌️ Գույն
-          </label>
-          <div className="flex gap-3 justify-center">
-            {[
-              { id: "red", color: "bg-[#d90012]" },
-              { id: "blue", color: "bg-[#0033a0]" },
-              { id: "emerald", color: "bg-[#059669]" },
-              { id: "purple", color: "bg-[#7c3aed]" },
-            ].map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => updateAppearance("color", c.id)}
-                className={`w-10 h-10 rounded-full ${c.color} transition-all ${
-                  selectedColor === c.id
-                    ? "ring-4 ring-[var(--palette-accent)] scale-110"
-                    : "opacity-60 hover:opacity-100"
-                }`}
-                aria-label={`Color ${c.id}`}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="relative my-4">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-white/20 dark:border-white/10" />
-          </div>
-          <div className="relative flex justify-center text-xs">
-            <span className="bg-transparent px-2 text-[var(--color-text-muted)]">
-              ⚠️ {t("page_danger_zone")}
-            </span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowResetConfirm(true)}
-          className="w-full py-3 rounded-xl border-2 border-red-500/30 bg-red-500/10 text-red-500 font-bold text-sm hover:bg-red-500/20 transition-all flex items-center justify-center gap-2"
-        >
-          <RotateCcw size={16} />
-          {t("page__onboarding_")}
-        </button>
-        <p className="text-[10px] text-[var(--color-text-muted)] text-center mt-2">
+        <p className="text-[10px] text-[var(--color-text-muted)] text-center mt-1">
           {t("page_reset_warning")}
         </p>
 
@@ -1001,6 +987,9 @@ export default function Home() {
           </div>
         </div>
       </Modal>
+
+      {/* ═══════════ BOTTOM NAVIGATION ═══════════ */}
+      <BottomNav />
     </main>
   );
 }

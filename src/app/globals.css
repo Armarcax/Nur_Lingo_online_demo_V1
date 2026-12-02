@@ -1045,3 +1045,58 @@
     box-shadow: 0 0 0 var(--palette-accent);
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   🎮 TACTILE 3D — Duolingo-style pressable buttons
+   ═══════════════════════════════════════════════════════════════════ */
+
+@layer components {
+  /* Tactile 3D — primary action buttons */
+  .btn-3d-tactile {
+    @apply relative rounded-xl font-bold;
+    box-shadow: 0 4px 0 var(--shadow-color, rgba(0, 0, 0, 0.25));
+    transform: translateY(0);
+    transition: transform 80ms ease-out, box-shadow 80ms ease-out, filter 150ms;
+  }
+  .btn-3d-tactile:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+  .btn-3d-tactile:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--shadow-color, rgba(0, 0, 0, 0.25));
+  }
+  .btn-3d-tactile:disabled {
+    @apply opacity-50 cursor-not-allowed;
+    transform: translateY(0);
+  }
+
+  /* Variants */
+  .btn-3d-rose {
+    --shadow-color: #9f1239;
+    background: linear-gradient(135deg, #e11d48, #be123c);
+    color: white;
+  }
+  .btn-3d-amber {
+    --shadow-color: #b45309;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: white;
+  }
+  .btn-3d-emerald {
+    --shadow-color: #047857;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+  }
+  .btn-3d-blue {
+    --shadow-color: #1e40af;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: white;
+  }
+
+  /* Snake node tactile effect */
+  .snake-node-tactile {
+    transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  .snake-node-tactile:active {
+    transform: translateY(2px) scale(0.98);
+  }
+}

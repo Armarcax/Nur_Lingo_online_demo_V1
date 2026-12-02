@@ -122,7 +122,7 @@ function mapItem(value: unknown, type: string, index: number): GrammarItem | nul
       id,
       prompt: promptText(raw.stem ?? raw.prompt ?? raw.s ?? raw.p),
       accepted,
-      exact: raw.exact === true,
+      exact: typeof raw.exact === "boolean" ? raw.exact : undefined,
       feedback: itemFeedback,
     };
     return item;

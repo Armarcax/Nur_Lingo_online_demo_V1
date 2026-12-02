@@ -558,6 +558,7 @@ function LearnInner() {
   const [isAudioReady, setIsAudioReady] = useState(false);
 
   const loadedLessonRef = useRef<string | null>(null);
+  const completedLessonRef = useRef<string | null>(null);
   const autoPlayTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const exerciseStartTime = useRef<number>(Date.now());
   const breakTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -944,6 +945,8 @@ function LearnInner() {
       l = { ...l, exercises: [...originalExercises, ...adaptiveExercises] };
 
       loadedLessonRef.current = lessonId;
+      completedLessonRef.current = null;
+      setComplete(false);
       setLesson(l as any);
 
       const allExerciseIds = (l.exercises || []).map((e: any) => e.id);
@@ -1101,7 +1104,7 @@ function LearnInner() {
           setAttempts(0); onCorrect();
           try {
             const rewards = loadRewards();
-            const updated = addHAYQ(updateStreak(rewards), hayq);
+            const updated = addHAYQ(updateStreak(rewards), hayq, true);
             if (seeds > 0) updated.totalSeeds += seeds;
             saveRewards(updated); setTotal(updated.totalHAYQ); setStreak(updated.streak);
             updateQuestProgress("earn_hayq", hayq);
@@ -1206,7 +1209,7 @@ function LearnInner() {
         if (correct) {
           try {
             const rewards = loadRewards();
-            const updated = addHAYQ(updateStreak(rewards), hayq);
+            const updated = addHAYQ(updateStreak(rewards), hayq, true);
             if (seeds > 0) updated.totalSeeds += seeds;
             saveRewards(updated); setTotal(updated.totalHAYQ); setStreak(updated.streak);
             updateQuestProgress("earn_hayq", hayq);
@@ -1232,7 +1235,7 @@ function LearnInner() {
           if (prevLevel < 5 && newLevel === 5) {
             const bonus = 50;
             const rewards = loadRewards();
-            const updated = addHAYQ(rewards, bonus);
+            const updated = addHAYQ(rewards, bonus, true);
             saveRewards(updated);
             setTotal(updated.totalHAYQ);
             showMessage(`🏆 Word Mastered! +${bonus} HAYQ`, "success");
@@ -1263,7 +1266,8 @@ function LearnInner() {
   useEffect(() => { submitRef.current = submit; }, [submit]);
 
   const completeLesson = useCallback(() => {
-    if (!lesson) return;
+    if (!lesson || completedLessonRef.current === lesson.id) return;
+    completedLessonRef.current = lesson.id;
     
     if (session) {
       const summary = summarizeSession(session);
@@ -1271,7 +1275,7 @@ function LearnInner() {
     }
 
     const bonus = Math.min(40, stats.correct * 2);
-    addRewards(bonus, 0, lesson.estimatedMinutes);
+    addRewards(bonus, 0, lesson.estimatedMinutes, true);
     saveCrownLevel(lesson.id, sessionLevel);
     updateQuestProgress("complete_lessons", 1);
     const accuracy = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;

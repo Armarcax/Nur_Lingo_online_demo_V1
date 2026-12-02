@@ -10,10 +10,14 @@ import { useAudioManager } from "@/lib/hooks/useAudioManager";
 import { getWavClient, WavClient } from "@/lib/audio/WavClient";
 import type { GrammarUnit } from "@/lib/content/grammar-types";
 import { loadGrammarUnits } from "@/lib/content/grammar-loader";
-import { GrammarUnitPlayer } from "@/components/GrammarUnitPlayer";
+import {GrammarUnitPlayer} from "@/components/GrammarUnitPlayer";
 import { GrammarUnitCard } from "@/components/GrammarUnitCard";
 import { SnakePath, type SnakeNode } from "@/components/SnakePath";
-import { loadMastery, type MasteryEntry } from "@/lib/adaptive/mastery";
+import {
+  loadMastery,
+  updateMastery,
+  type MasteryEntry,
+} from "@/lib/adaptive/mastery";
 
 const STUDIED_UNITS_KEY = "nur-grammar-studied-v1";
 
@@ -404,9 +408,28 @@ function VisualLessonsContent() {
     setActiveTab("study");
   };
 
+  // ✅ NEW: Handle onFinish from GrammarUnitPlayer
+  const handleUnitFinish = useCallback(
+    (unit: GrammarUnit, score: number, total: number) => {
+      try {
+        const safeTotal = Math.max(total, 1);
+        const accuracy = score / safeTotal;
+        updateMastery(`grammar:${unit.id}`, accuracy);
+        setMastery(loadMastery());
+      } catch (error) {
+        console.warn("Could not save grammar finish", error);
+      }
+    },
+    []
+  );
+
   const handleBack = () => {
     if (selectedGrammarUnit) {
       setSelectedGrammarUnit(null);
+      // ✅ refresh mastery so snake nodes update after finishing
+      try {
+        setMastery(loadMastery());
+      } catch {}
       return;
     }
     router.push("/world");
@@ -493,6 +516,9 @@ function VisualLessonsContent() {
                 onBack={handleBack}
                 mode={playerMode}
                 onStudyComplete={() => completeStudy(selectedGrammarUnit)}
+                onFinish={(score, total) =>
+                  handleUnitFinish(selectedGrammarUnit, score, total)
+                }
               />
             </motion.div>
           ) : (

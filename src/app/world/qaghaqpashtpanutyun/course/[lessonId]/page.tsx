@@ -468,7 +468,7 @@ export default function CivilProtectionCourse33LessonPage() {
       <PageShell
         title="Քաղաքացիական պաշտպանություն"
         subtitle="Ուսումնական դասընթաց"
-        backHref="/world/qaghaqpashtutyun/course"
+        backHref="/world/qaghaqpashtpanutyun/course"
       >
         <div className="mx-auto flex max-w-lg flex-col items-center gap-4 rounded-3xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/20">
           <AlertCircle className="h-12 w-12 text-red-600" />
@@ -513,7 +513,7 @@ export default function CivilProtectionCourse33LessonPage() {
       title={`${t.lesson} ${lesson.order}`}
       subtitle={lesson.title[lang]}
       icon={<ShieldCheck className="h-5 w-5" />}
-      backHref="/world/qaghaqpashtutyun/course"
+      backHref="/world/qaghaqpashtpanutyun/course"
       maxWidth="5xl"
     >
       <div className="mx-auto flex w-full flex-col gap-6 pb-6">

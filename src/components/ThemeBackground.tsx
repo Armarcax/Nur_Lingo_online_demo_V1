@@ -676,9 +676,23 @@ export function ThemeBackground({
   const { t, locale } = useI18n();
   const activeLanguage: AppLanguage = language ?? ((locale as AppLanguage) || "hy");
 
-  const [activeId, setActiveId] = useState<string>(() =>
-    getInitialBackgroundId(background)
+  const [activeId, setActiveId] = useState<string>(
+    background || DEFAULT_BACKGROUND_ID
   );
+
+  // Read the saved background only after hydration.
+  useEffect(() => {
+    if (background) return;
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved && THEME_BACKGROUNDS.some((b) => b.id === saved)) {
+        setActiveId(saved);
+      }
+    } catch {
+      // Ignore unavailable localStorage.
+    }
+  }, [background]);
   const [isDark, setIsDark] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [imageError, setImageError] = useState(false);

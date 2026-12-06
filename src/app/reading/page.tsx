@@ -2,7 +2,6 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Volume2,
@@ -13,7 +12,6 @@ import {
   Languages,
   PencilLine,
   Filter,
-  Loader2,
 } from "lucide-react";
 import {
   READING_TEXTS,
@@ -83,6 +81,11 @@ const UI_TEXT = {
     ru: "Текстов этого уровня пока нет",
   },
   texts: { en: "texts", hy: "տեքստ", ru: "текстов" },
+  missingContent: {
+    en: "Content is not available in your selected language",
+    hy: "Այս նյութը ընտրված լեզվով դեռ հասանելի չէ",
+    ru: "Этот материал пока недоступен на выбранном языке",
+  },
 };
 
 type TabKey = "vocabulary" | "questions" | "creativeTask";
@@ -96,7 +99,6 @@ const LEVEL_COLORS: Record<string, string> = {
 };
 
 export default function ReadingPage() {
-  const router = useRouter();
   const [native, setNative] = useState<LangCode>("hy");
   const [learningLang, setLearningLang] = useState<LangCode>("en");
   const [isLangLoaded, setIsLangLoaded] = useState(false);
@@ -115,20 +117,44 @@ export default function ReadingPage() {
   const [isWAVAvailable, setIsWAVAvailable] = useState(false);
   const speakingLockRef = useRef(false);
 
-  const t_ui = (key: keyof typeof UI_TEXT) =>
-    UI_TEXT[key][native] || UI_TEXT[key].en;
+  const t_ui = (key: keyof typeof UI_TEXT) => UI_TEXT[key][native];
+
+  // ─── LANGUAGE CONFIG ───
+  const readLanguageConfig = useCallback(() => {
+    const isLangCode = (value: unknown): value is LangCode =>
+      value === "hy" || value === "en" || value === "ru";
+
+    try {
+      const config = loadLangConfig();
+      return {
+        native: isLangCode(config?.native) ? config.native : "hy",
+        learning: isLangCode(config?.learning) ? config.learning : "en",
+      };
+    } catch (error) {
+      console.warn("Reading language config error:", error);
+      return { native: "hy" as LangCode, learning: "en" as LangCode };
+    }
+  }, []);
 
   // ─── EFFECTS ───
   useEffect(() => {
-    try {
-      const config = loadLangConfig();
-      if (config) {
-        setNative(config.native as LangCode);
-        setLearningLang(config.learning as LangCode);
-      }
-    } catch (e) {}
+    const syncLanguage = () => {
+      const config = readLanguageConfig();
+      setNative(config.native);
+      setLearningLang(config.learning);
+      setSelectedText(null);
+      setCurrentPart(0);
+      setActiveTab("vocabulary");
+      setAnswers({});
+      setShowResults(false);
+      setCreativeAnswers({});
+    };
+
+    syncLanguage();
     setIsLangLoaded(true);
-  }, []);
+    window.addEventListener("langchange", syncLanguage);
+    return () => window.removeEventListener("langchange", syncLanguage);
+  }, [readLanguageConfig]);
 
   useEffect(() => {
     const initWAV = async () => {
@@ -310,10 +336,10 @@ export default function ReadingPage() {
                       </span>
                     </div>
                     <h3 className="text-lg font-bold mb-1 text-gray-900 dark:text-white">
-                      {text.title[learningLang] || text.title.en}
+                      {text.title[native] || t_ui("missingContent")}
                     </h3>
                     <p className="text-sm text-gray-500 dark:text-gray-400 line-clamp-2">
-                      {text.paragraphs[0][learningLang] || text.paragraphs[0].en}
+                      {text.paragraphs[0][learningLang] || t_ui("missingContent")}
                     </p>
                   </div>
                   <div className="mt-4 flex gap-2 flex-wrap">
@@ -342,8 +368,8 @@ export default function ReadingPage() {
   // DETAIL VIEW
   // ═══════════════════════════════════════════════════════════════
   const part = selectedText.paragraphs[currentPart];
-  const textToRead = part[learningLang] || part.en;
-  const textToTranslate = part[native] || part.en;
+  const textToRead = part[learningLang] || "";
+  const textToTranslate = part[native] || "";
 
   const tabs = [
     {
@@ -366,7 +392,7 @@ export default function ReadingPage() {
 
   return (
     <PageShell
-      title={selectedText.title[learningLang] || selectedText.title.en}
+      title={selectedText.title[native] || t_ui("missingContent")}
       subtitle={`${selectedText.level} · ${selectedText.minutes} ${t_ui("minutes")}`}
       icon={<BookOpen size={20} />}
       onBack={() => setSelectedText(null)}
@@ -417,7 +443,7 @@ export default function ReadingPage() {
               {learningLang.toUpperCase()}
             </span>
             <p className="text-xl leading-relaxed text-gray-800 dark:text-gray-200 font-medium">
-              {textToRead}
+              {textToRead || t_ui("missingContent")}
             </p>
           </div>
           {showTranslation && (
@@ -430,7 +456,7 @@ export default function ReadingPage() {
                 {native.toUpperCase()}
               </span>
               <p className="text-xl leading-relaxed text-gray-500 dark:text-gray-400">
-                {textToTranslate}
+                {textToTranslate || t_ui("missingContent")}
               </p>
             </motion.div>
           )}
@@ -477,8 +503,8 @@ export default function ReadingPage() {
       {activeTab === "vocabulary" && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {selectedText.vocabulary.map((v, i) => {
-            const targetWord = v.translation[learningLang] || v.word;
-            const nativeMeaning = v.translation[native] || v.translation.en;
+            const targetWord = v.translation[learningLang] || "";
+            const nativeMeaning = v.translation[native] || "";
             return (
               <div
                 key={i}
@@ -486,14 +512,15 @@ export default function ReadingPage() {
               >
                 <div>
                   <p className="font-bold text-gray-900 dark:text-white">
-                    {targetWord}
+                    {targetWord || t_ui("missingContent")}
                   </p>
                   <p className="text-sm text-gray-500 dark:text-gray-400">
-                    {nativeMeaning}
+                    {nativeMeaning || t_ui("missingContent")}
                   </p>
                 </div>
                 <button
-                  onClick={() => handleSpeak(targetWord, learningLang)}
+                  onClick={() => targetWord && handleSpeak(targetWord, learningLang)}
+                  disabled={!targetWord}
                   className="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
                 >
                   <Volume2 size={16} />
@@ -510,7 +537,7 @@ export default function ReadingPage() {
           {selectedText.questions.map((q, qi) => (
             <GlassCard key={qi} variant="premium" className="p-5">
               <p className="font-bold mb-3 text-gray-900 dark:text-white">
-                {q.question[learningLang] || q.question.en}
+                {q.question[native] || t_ui("missingContent")}
               </p>
               <div className="space-y-2">
                 {q.options.map((opt, oi) => {
@@ -538,7 +565,7 @@ export default function ReadingPage() {
                       className={cls}
                       disabled={showResults}
                     >
-                      {opt[learningLang] || opt.en}
+                      {opt[native] || t_ui("missingContent")}
                     </button>
                   );
                 })}
@@ -571,15 +598,9 @@ export default function ReadingPage() {
               <PencilLine size={14} /> {t_ui("creativeTask")}
             </p>
             <p className="font-bold text-lg mb-1 text-gray-900 dark:text-white">
-              {selectedText.creativeTask.prompt[learningLang] ||
-                selectedText.creativeTask.prompt.en}
+              {selectedText.creativeTask.prompt[native] ||
+                t_ui("missingContent")}
             </p>
-            {learningLang !== native && (
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                {selectedText.creativeTask.prompt[native] ||
-                  selectedText.creativeTask.prompt.en}
-              </p>
-            )}
           </GlassCard>
 
           <div className="space-y-3">
@@ -592,13 +613,8 @@ export default function ReadingPage() {
                   <span className="flex-shrink-0 w-6 h-6 rounded-full bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-300 text-xs font-bold flex items-center justify-center mt-0.5">
                     {i + 1}
                   </span>
-                  <span>{q[learningLang] || q.en}</span>
+                  <span>{q[native] || t_ui("missingContent")}</span>
                 </p>
-                {learningLang !== native && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mb-2 ml-8">
-                    {q[native] || q.en}
-                  </p>
-                )}
                 <textarea
                   value={creativeAnswers[i] || ""}
                   onChange={(e) =>

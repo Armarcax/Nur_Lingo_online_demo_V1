@@ -1,8 +1,7 @@
-
 // src/app/world/qaghaqpashtpanutyun/page.tsx
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -11,11 +10,17 @@ import {
   ClipboardList,
   ArrowRight,
   GraduationCap,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 
 import ThemeToggle from "@/components/ThemeToggle";
 import { SnakePath, type SnakeNode } from "@/components/SnakePath";
 import { PageShell, StatPill } from "@/components/layout";
+
+import { useAudioManager } from "@/lib/hooks/useAudioManager";
+import { getWavClient, WavClient } from "@/lib/audio/WavClient";
+import type { LangCode } from "@/lib/i18n/index";
 
 import {
   CP,
@@ -27,6 +32,25 @@ import {
   type Lang,
   type Scores,
 } from "@/lib/content/modules/civil-protection";
+
+/** Մաքրում է տեքստը ձայնային արտասանությունից առաջ։ */
+function sanitizeForTTS(text: string): string {
+  if (!text) return text;
+
+  return text
+    .replace(/[«»""'']/g, "")
+    .replace(/՛/g, "")
+    .replace(/՝/g, ",")
+    .replace(/։/g, ".")
+    .replace(/[.,;:!?։»«]+\s*$/g, "")
+    .replace(/[։»«]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getPairKey(native: LangCode, learning: LangCode): string {
+  return `${native}-${learning}`;
+}
 
 /** Map a score record to a 0..3 crown level. */
 function scoreToCrown(s?: { best: number; total: number }): number {
@@ -85,11 +109,137 @@ export default function CivilProtectionPage() {
 
   const [lang, setLang] = useState<Lang>("hy");
   const [scores, setScores] = useState<Scores>({});
+  const [wavClient, setWavClient] = useState<WavClient | null>(null);
+  const [isWAVAvailable, setIsWAVAvailable] = useState(false);
+
+  const speakingLockRef = useRef(false);
+  const { stop, isPlaying } = useAudioManager();
 
   useEffect(() => {
     setLang(loadContentLang());
     setScores(loadScores());
+
+    try {
+      const client = getWavClient();
+
+      if (client) {
+        setWavClient(client);
+        setIsWAVAvailable(true);
+      }
+    } catch (error) {
+      console.warn("Civil Protection WAV initialization error:", error);
+    }
+
+    return () => {
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
   }, []);
+
+  const playAudioWithFemaleVoice = useCallback(
+    (text: string, language: LangCode): Promise<void> => {
+      return new Promise((resolve, reject) => {
+        if (
+          typeof window === "undefined" ||
+          !("speechSynthesis" in window)
+        ) {
+          reject(new Error("Speech synthesis is not supported"));
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(text);
+
+        utterance.lang =
+          language === "hy"
+            ? "hy-AM"
+            : language === "en"
+              ? "en-US"
+              : "ru-RU";
+
+        utterance.rate = language === "hy" ? 1.1 : 0.95;
+        utterance.pitch = 1.15;
+        utterance.volume = 1;
+
+        const voices = window.speechSynthesis.getVoices();
+        const voice = voices.find((item) =>
+          item.lang.toLowerCase().startsWith(language)
+        );
+
+        if (voice) utterance.voice = voice;
+
+        utterance.onend = () => resolve();
+        utterance.onerror = (event) => reject(event);
+
+        window.speechSynthesis.speak(utterance);
+      });
+    },
+    []
+  );
+
+  const handleSpeak = useCallback(
+    async (rawText: string) => {
+      if (!rawText?.trim() || speakingLockRef.current) return;
+
+      speakingLockRef.current = true;
+
+      try {
+        const cleanText = sanitizeForTTS(rawText);
+        const audioLang = lang as LangCode;
+
+        // Հայերենի համար նախընտրելի է WAV.am-ի Ani ձայնը։
+        if (audioLang === "hy" && wavClient && isWAVAvailable) {
+          try {
+            await wavClient.playPrompt(
+              cleanText,
+              getPairKey(audioLang, audioLang),
+              "Ani"
+            );
+            return;
+          } catch (error) {
+            console.warn("WAV playback failed; using browser TTS:", error);
+          }
+        }
+
+        // Անգլերենի և ռուսերենի, ինչպես նաև WAV-ի անհասանելիության
+        // դեպքում օգտագործվում է բրաուզերի SpeechSynthesis-ը։
+        await playAudioWithFemaleVoice(cleanText, audioLang);
+      } catch (error) {
+        console.warn("Civil Protection audio error:", error);
+      } finally {
+        speakingLockRef.current = false;
+      }
+    },
+    [lang, wavClient, isWAVAvailable, playAudioWithFemaleVoice]
+  );
+
+  const stopAudio = useCallback(() => {
+    stop();
+
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+
+    speakingLockRef.current = false;
+  }, [stop]);
+
+  const toggleSpeak = useCallback(
+    (text: string) => {
+      const browserIsSpeaking =
+        typeof window !== "undefined" &&
+        !!window.speechSynthesis?.speaking;
+
+      if (speakingLockRef.current || isPlaying || browserIsSpeaking) {
+        stopAudio();
+        return;
+      }
+
+      void handleSpeak(text);
+    },
+    [handleSpeak, isPlaying, stopAudio]
+  );
 
   const ui = UI[lang];
   const entry = ENTRY_TEXT[lang];
@@ -106,9 +256,29 @@ export default function CivilProtectionPage() {
     : 0;
 
   const changeLang = (nextLang: Lang) => {
+    stopAudio();
     setLang(nextLang);
     saveContentLang(nextLang);
   };
+
+  const renderAudioButton = (text: string, label: string) => (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        toggleSpeak(text);
+      }}
+      aria-label={label}
+      title={label}
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-white/80 text-red-600 shadow-sm transition hover:bg-red-50 active:scale-95 dark:border-red-900/60 dark:bg-neutral-900/70 dark:text-red-300 dark:hover:bg-red-950/50"
+    >
+      {speakingLockRef.current || isPlaying ? (
+        <VolumeX className="h-4 w-4" />
+      ) : (
+        <Volume2 className="h-4 w-4" />
+      )}
+    </button>
+  );
 
   return (
     <PageShell
@@ -146,6 +316,21 @@ export default function CivilProtectionPage() {
         </>
       }
     >
+      <div className="mb-4 flex justify-end">
+        <button
+          type="button"
+          onClick={stopAudio}
+          className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground transition hover:text-foreground"
+        >
+          <VolumeX className="h-4 w-4" />
+          {lang === "hy"
+            ? "Դադարեցնել ձայնը"
+            : lang === "en"
+              ? "Stop audio"
+              : "Остановить звук"}
+        </button>
+      </div>
+
       {/* Armenian flag stripe */}
       <div className="h-1.5 flag-stripe rounded-full mb-5" />
 
@@ -184,13 +369,10 @@ export default function CivilProtectionPage() {
 
       {/* Two independent learning systems */}
       <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-
         {/* New 33-lesson course */}
         <motion.button
           type="button"
-          onClick={() =>
-            router.push("/world/qaghaqpashtpanutyun/course")
-          }
+          onClick={() => router.push("/world/qaghaqpashtpanutyun/course")}
           whileHover={{ y: -3 }}
           whileTap={{ scale: 0.98 }}
           className="group relative overflow-hidden rounded-3xl border border-red-200/70 bg-gradient-to-br from-red-50 via-white to-orange-50 p-5 text-left shadow-sm transition-shadow hover:shadow-lg dark:border-red-900/50 dark:from-red-950/40 dark:via-gray-900 dark:to-orange-950/20"
@@ -198,8 +380,14 @@ export default function CivilProtectionPage() {
           <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-red-500/5 transition-transform group-hover:scale-125" />
 
           <div className="relative">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#D90012] to-[#F2A800] text-white shadow-md">
-              <GraduationCap size={25} />
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#D90012] to-[#F2A800] text-white shadow-md">
+                <GraduationCap size={25} />
+              </div>
+              {renderAudioButton(
+                `${entry.courseTitle}. ${entry.courseDescription}. ${entry.courseMeta}`,
+                lang === "hy" ? "Լսել դասընթացի նկարագրությունը" : "Listen to course description"
+              )}
             </div>
 
             <h2 className="mb-2 text-lg font-extrabold text-gray-900 dark:text-white">
@@ -240,8 +428,14 @@ export default function CivilProtectionPage() {
           <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-blue-500/5 transition-transform group-hover:scale-125" />
 
           <div className="relative">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md">
-              <ClipboardList size={25} />
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md">
+                <ClipboardList size={25} />
+              </div>
+              {renderAudioButton(
+                `${entry.quizTitle}. ${entry.quizDescription}. ${entry.quizMeta}`,
+                lang === "hy" ? "Լսել հարցաշարի նկարագրությունը" : "Listen to question bank description"
+              )}
             </div>
 
             <h2 className="mb-2 text-lg font-extrabold text-gray-900 dark:text-white">
@@ -275,6 +469,10 @@ export default function CivilProtectionPage() {
           <h2 className="text-lg font-extrabold text-gray-900 dark:text-white">
             {entry.quizTitle}
           </h2>
+          {renderAudioButton(
+            entry.quizTitle,
+            lang === "hy" ? "Լսել բաժնի վերնագիրը" : "Listen to section title"
+          )}
         </div>
 
         <div className="space-y-8">
@@ -311,6 +509,11 @@ export default function CivilProtectionPage() {
                   <h3 className="text-base font-bold text-gray-900 dark:text-white">
                     {topic.title[lang]}
                   </h3>
+
+                  {renderAudioButton(
+                    topic.title[lang],
+                    lang === "hy" ? "Լսել թեմայի վերնագիրը" : "Listen to topic title"
+                  )}
 
                   <span className="ml-auto text-xs font-normal text-gray-500 dark:text-gray-400">
                     {topic.questionCount}

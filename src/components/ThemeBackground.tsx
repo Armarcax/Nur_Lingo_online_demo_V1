@@ -1,4 +1,4 @@
-// src/components/ThemeBackground.tsx
+  // src/components/ThemeBackground.tsx
 "use client";
 
 import {
@@ -117,13 +117,6 @@ export const THEME_BACKGROUNDS: ReadonlyArray<ThemeBackgroundItem> =
       preview: "/images/aston_martin_light.jpeg",
     },
     {
-      id: "autumn",
-      titleKey: "theme_autumn",
-      dark: "/images/autumn_dark.jpeg",
-      light: "/images/autumn_light.jpeg",
-      preview: "/images/autumn_light.jpeg",
-    },
-    {
       id: "bubbleGum",
       titleKey: "theme_bubble_gum",
       dark: "/images/bubble_gum_dark.jpeg",
@@ -166,32 +159,11 @@ export const THEME_BACKGROUNDS: ReadonlyArray<ThemeBackgroundItem> =
       preview: "/images/brick_light.jpeg",
     },
     {
-      id: "brotherBear",
-      titleKey: "theme_brother_bear",
-      dark: "/images/brother_bear_dark.jpeg",
-      light: "/images/brother_bear_light.jpeg",
-      preview: "/images/brother_bear_light.jpeg",
-    },
-    {
-      id: "bugatti",
-      titleKey: "theme_bugatti",
-      dark: "/images/bugatti_dark.jpeg",
-      light: "/images/bugatti_light.jpeg",
-      preview: "/images/bugatti_light.jpeg",
-    },
-    {
       id: "car",
       titleKey: "theme_car",
       dark: "/images/car_dark.png",
       light: "/images/car_light.jpeg",
       preview: "/images/car_light.jpeg",
-    },
-    {
-      id: "chess",
-      titleKey: "theme_chess",
-      dark: "/images/chess_dark.jpeg",
-      light: "/images/chess_light.jpeg",
-      preview: "/images/chess_light.jpeg",
     },
     {
       id: "coffeePopcorn",
@@ -276,13 +248,6 @@ export const THEME_BACKGROUNDS: ReadonlyArray<ThemeBackgroundItem> =
       dark: "/images/knowledge_dark.jpeg",
       light: "/images/knowledge_light.jpeg",
       preview: "/images/knowledge_light.jpeg",
-    },
-    {
-      id: "lamborghini",
-      titleKey: "theme_lamborghini",
-      dark: "/images/lamborghini_dark.jpeg",
-      light: "/images/lamborghini_light.jpeg",
-      preview: "/images/lamborghini_light.jpeg",
     },
     {
       id: "leaf",
@@ -439,13 +404,6 @@ export const THEME_BACKGROUNDS: ReadonlyArray<ThemeBackgroundItem> =
       preview: "/images/sky_earth_light.jpeg",
     },
     {
-      id: "songMachine",
-      titleKey: "theme_song_machine",
-      dark: "/images/song_machine_dark.jpeg",
-      light: "/images/song_machine_light.jpeg",
-      preview: "/images/song_machine_light.jpeg",
-    },
-    {
       id: "spider",
       titleKey: "theme_spider",
       dark: "/images/spider_dark.jpeg",
@@ -527,13 +485,6 @@ export const THEME_BACKGROUNDS: ReadonlyArray<ThemeBackgroundItem> =
       preview: "/images/Aeroplane-light.jpeg",
     },
     {
-      id: "beehive",
-      titleKey: "theme_beehive",
-      dark: "/images/beehive-black-dark.jpeg",
-      light: "/images/beehive-gray-light.jpeg",
-      preview: "/images/beehive-gray-light.jpeg",
-    },
-    {
       id: "tornPaper",
       titleKey: "theme_tornPaper",
       dark: "/images/orange-black-torn-paper-dark.jpeg",
@@ -609,14 +560,7 @@ export const THEME_BACKGROUNDS: ReadonlyArray<ThemeBackgroundItem> =
       dark: "/images/im-dark.jpeg",
       light: "/images/Just-do-it-light.jpeg",
       preview: "/images/Just-do-it-light.jpeg",
-    },
-    {
-      id: "yinYangSwan",
-      titleKey: "theme_yinYangSwan",
-      dark: "/images/yin-yang-swan-dark.jpeg",
-      light: "/images/yin-yang-swan-light.jpeg",
-      preview: "/images/yin-yang-swan-light.jpeg",
-    },
+    }
   ]);
 
 // ─── HELPERS ──────────────────────────────────────────────────────────

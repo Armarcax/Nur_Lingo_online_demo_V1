@@ -17,6 +17,7 @@ import {
   ListChecks,
   ShieldCheck,
   Trophy,
+  Volume2,
   XCircle,
 } from "lucide-react";
 
@@ -35,6 +36,7 @@ import {
   type Course33Question,
 } from "@/lib/content/modules/civil-protection-course33";
 
+import { getWavClient } from "@/lib/audio/WavClient";
 import type { Lang } from "@/lib/content/modules/civil-protection";
 
 const TEXT = {
@@ -53,7 +55,6 @@ const TEXT = {
     quiz: "Գիտելիքների ստուգում",
     quizDescription: "Ընտրիր յուրաքանչյուր հարցի մեկ ճիշտ պատասխան։",
     question: "Հարց",
-    of: "/",
     submit: "Ստուգել պատասխանները",
     answered: "Պատասխանված հարցեր",
     correct: "Ճիշտ պատասխաններ",
@@ -64,7 +65,6 @@ const TEXT = {
     passThreshold: "Անցողիկ շեմ",
     retryQuiz: "Կրկին անցնել թեստը",
     completed: "Դասն ավարտված է",
-    notCompleted: "Դեռ ավարտված չէ",
     explanation: "Բացատրություն",
     correctAnswer: "Ճիշտ պատասխան",
     yourAnswer: "Քո պատասխանը",
@@ -77,14 +77,13 @@ const TEXT = {
     pages: "Էջեր",
     noQuestions: "Այս դասի համար թեստային հարցեր չկան։",
     saveError: "Արդյունքը պահպանել չհաջողվեց։ Փորձիր կրկին։",
-    duration: "Տևողություն",
     definitions: "Սահմանումներ և հասկացություններ",
     safetyRules: "Անվտանգության կանոններ",
-    continue: "Շարունակել ուսումը",
     conclusion: "Դասի ամփոփում",
     previousBest: "Նախորդ լավագույն արդյունք",
     attempts: "Փորձեր",
     chooseAnswer: "Նախ ընտրիր բոլոր հարցերի պատասխանները։",
+    listen: "Լսել",
   },
   en: {
     loading: "Loading lesson...",
@@ -101,7 +100,6 @@ const TEXT = {
     quiz: "Knowledge check",
     quizDescription: "Choose one correct answer for each question.",
     question: "Question",
-    of: "/",
     submit: "Check answers",
     answered: "Answered questions",
     correct: "Correct answers",
@@ -112,7 +110,6 @@ const TEXT = {
     passThreshold: "Passing score",
     retryQuiz: "Retake the quiz",
     completed: "Lesson completed",
-    notCompleted: "Not completed yet",
     explanation: "Explanation",
     correctAnswer: "Correct answer",
     yourAnswer: "Your answer",
@@ -125,14 +122,13 @@ const TEXT = {
     pages: "Pages",
     noQuestions: "There are no quiz questions for this lesson.",
     saveError: "Could not save the result. Please try again.",
-    duration: "Duration",
     definitions: "Definitions and concepts",
     safetyRules: "Safety rules",
-    continue: "Continue learning",
     conclusion: "Lesson summary",
     previousBest: "Previous best score",
     attempts: "Attempts",
     chooseAnswer: "Please answer all questions first.",
+    listen: "Listen",
   },
   ru: {
     loading: "Загрузка урока...",
@@ -149,7 +145,6 @@ const TEXT = {
     quiz: "Проверка знаний",
     quizDescription: "Выберите один правильный ответ на каждый вопрос.",
     question: "Вопрос",
-    of: "/",
     submit: "Проверить ответы",
     answered: "Отвечено вопросов",
     correct: "Правильные ответы",
@@ -160,7 +155,6 @@ const TEXT = {
     passThreshold: "Проходной балл",
     retryQuiz: "Пройти тест ещё раз",
     completed: "Урок завершён",
-    notCompleted: "Ещё не завершён",
     explanation: "Объяснение",
     correctAnswer: "Правильный ответ",
     yourAnswer: "Ваш ответ",
@@ -173,14 +167,13 @@ const TEXT = {
     pages: "Страницы",
     noQuestions: "Для этого урока нет тестовых вопросов.",
     saveError: "Не удалось сохранить результат. Попробуйте ещё раз.",
-    duration: "Продолжительность",
     definitions: "Определения и понятия",
     safetyRules: "Правила безопасности",
-    continue: "Продолжить обучение",
     conclusion: "Итоги урока",
     previousBest: "Предыдущий лучший результат",
     attempts: "Попытки",
     chooseAnswer: "Сначала ответьте на все вопросы.",
+    listen: "Слушать",
   },
 };
 
@@ -195,7 +188,7 @@ function getText(
   value: Record<Lang, string> | undefined,
   lang: Lang
 ): string {
-  return value?.[lang] || value?.hy || "";
+  return value?.[lang] || "";
 }
 
 function getLines(
@@ -203,7 +196,78 @@ function getLines(
   lang: Lang
 ): string[] {
   const lines = value?.[lang];
-  return Array.isArray(lines) ? lines.filter((line) => Boolean(line?.trim())) : [];
+  return Array.isArray(lines)
+    ? lines.filter((line) => Boolean(line?.trim()))
+    : [];
+}
+
+/**
+ * Մեկ ձայնային կոճակ՝ ամբողջ հատվածի համար։
+ */
+function SpeakButton({
+  text,
+  lang,
+}: {
+  text: string;
+  lang: Lang;
+}) {
+  async function handleSpeak() {
+    const cleanText = text?.trim();
+
+    if (!cleanText) return;
+
+    // Նախ կանգնեցնում ենք զննարկչի նախորդ խոսքը։
+    if (
+      typeof window !== "undefined" &&
+      "speechSynthesis" in window
+    ) {
+      window.speechSynthesis.cancel();
+    }
+
+    // Հայերենը փորձում ենք նվագարկել NUR Lingo WAV համակարգով։
+    if (lang === "hy") {
+      try {
+        const client = getWavClient();
+
+        if (client) {
+          await client.playPrompt(cleanText, "hy-en", "Ani");
+          return;
+        }
+      } catch (error) {
+        console.error("WAV playback error:", error);
+      }
+    }
+
+    // Անգլերեն և ռուսերեն՝ բրաուզերի ձայնային համակարգով։
+    if (
+      typeof window !== "undefined" &&
+      "speechSynthesis" in window
+    ) {
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+
+      utterance.lang =
+        lang === "en"
+          ? "en-US"
+          : lang === "ru"
+            ? "ru-RU"
+            : "hy-AM";
+
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleSpeak()}
+      disabled={!text?.trim()}
+      aria-label={TEXT[lang].listen}
+      title={TEXT[lang].listen}
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
+    >
+      <Volume2 className="h-4 w-4" />
+    </button>
+  );
 }
 
 export default function CivilProtectionCourse33LessonPage() {
@@ -344,6 +408,17 @@ export default function CivilProtectionCourse33LessonPage() {
   function renderQuestion(question: Course33Question, index: number) {
     const selected = selectedAnswers[question.id];
 
+    const correctOption = question.options.find(
+      (option) => option.id === question.correct_answer
+    );
+
+    const selectedOption = question.options.find(
+      (option) => option.id === selected
+    );
+
+    const questionText = getText(question.question, lang);
+    const explanationText = getText(question.explanation, lang);
+
     return (
       <div
         key={question.id}
@@ -354,9 +429,11 @@ export default function CivilProtectionCourse33LessonPage() {
             {index + 1}
           </span>
 
-          <h3 className="pt-1 font-bold leading-relaxed">
-            {getText(question.question, lang)}
+          <h3 className="flex-1 pt-1 font-bold leading-relaxed">
+            {questionText}
           </h3>
+
+          <SpeakButton text={questionText} lang={lang} />
         </div>
 
         <div className="flex flex-col gap-2 pl-0 sm:pl-11">
@@ -416,29 +493,29 @@ export default function CivilProtectionCourse33LessonPage() {
 
         {submitted && (
           <div className="mt-4 rounded-xl bg-muted/60 p-3 text-sm">
-            <p className="mb-1 font-bold">
-              {t.correctAnswer}:{" "}
-              {question.options.find(
-                (option) => option.id === question.correct_answer
-              )?.text[lang]}
-            </p>
-
-            {selected && (
-              <p className="mb-2 text-muted-foreground">
-                {t.yourAnswer}:{" "}
-                {question.options.find(
-                  (option) => option.id === selected
-                )?.text[lang]}
+            {correctOption && (
+              <p className="mb-1 font-bold">
+                {t.correctAnswer}: {getText(correctOption.text, lang)}
               </p>
             )}
 
-            {getText(question.explanation, lang) && (
+            {selectedOption && (
+              <p className="mb-2 text-muted-foreground">
+                {t.yourAnswer}: {getText(selectedOption.text, lang)}
+              </p>
+            )}
+
+            {explanationText && (
               <div className="mt-2 border-t border-border pt-2">
-                <p className="mb-1 font-bold text-foreground">
-                  {t.explanation}
-                </p>
+                <div className="mb-1 flex items-center gap-2">
+                  <p className="font-bold text-foreground">
+                    {t.explanation}
+                  </p>
+                  <SpeakButton text={explanationText} lang={lang} />
+                </div>
+
                 <p className="leading-relaxed text-muted-foreground">
-                  {getText(question.explanation, lang)}
+                  {explanationText}
                 </p>
               </div>
             )}
@@ -472,9 +549,11 @@ export default function CivilProtectionCourse33LessonPage() {
       >
         <div className="mx-auto flex max-w-lg flex-col items-center gap-4 rounded-3xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-900 dark:bg-red-950/20">
           <AlertCircle className="h-12 w-12 text-red-600" />
+
           <p className="font-semibold text-red-700 dark:text-red-300">
             {error || t.notFound}
           </p>
+
           <button
             type="button"
             onClick={() => void loadLesson()}
@@ -482,6 +561,7 @@ export default function CivilProtectionCourse33LessonPage() {
           >
             {t.retry}
           </button>
+
           <button
             type="button"
             onClick={() =>
@@ -499,6 +579,7 @@ export default function CivilProtectionCourse33LessonPage() {
   const isCompleted = previousResult?.passed === true;
 
   const source = lesson.source;
+
   const sourceFields = [
     [t.book, source.book],
     [t.authors, source.authors],
@@ -507,6 +588,25 @@ export default function CivilProtectionCourse33LessonPage() {
     [t.chapter, source.chapter],
     [t.pages, source.pages],
   ].filter(([, value]) => value !== null && value !== undefined && value !== "");
+
+  // Ուսումնական նպատակների ամբողջական ձայնային տեքստը։
+  const objectivesSpeechText = lesson.learning_objectives
+    ?.map((objective) => getText(objective.text, lang))
+    .filter(Boolean)
+    .join(". ") ?? "";
+
+  // Հիմնական մտքերի ամբողջական ձայնային տեքստը։
+  const keyPointsSpeechText = lesson.key_points
+    ?.map((point) => getText(point.text, lang))
+    .filter(Boolean)
+    .join(". ") ?? "";
+
+  const lessonHeadingSpeechText = [
+    getText(lesson.title, lang),
+    getText(lesson.description, lang),
+  ]
+    .filter(Boolean)
+    .join(". ");
 
   return (
     <PageShell
@@ -539,13 +639,22 @@ export default function CivilProtectionCourse33LessonPage() {
                 )}
               </div>
 
-              <h2 className="text-xl font-black leading-snug sm:text-2xl">
-                {lesson.title[lang]}
-              </h2>
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-xl font-black leading-snug sm:text-2xl">
+                    {lesson.title[lang]}
+                  </h2>
 
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {lesson.description[lang]}
-              </p>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {lesson.description[lang]}
+                  </p>
+                </div>
+
+                <SpeakButton
+                  text={lessonHeadingSpeechText}
+                  lang={lang}
+                />
+              </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1">
@@ -567,11 +676,15 @@ export default function CivilProtectionCourse33LessonPage() {
           <section className="rounded-2xl border border-border bg-card p-5">
             <div className="mb-4 flex items-center gap-2">
               <GraduationCap className="h-5 w-5 text-red-600" />
-              <h2 className="font-extrabold">{t.objectives}</h2>
+              <h2 className="flex-1 font-extrabold">{t.objectives}</h2>
+              <SpeakButton
+                text={objectivesSpeechText}
+                lang={lang}
+              />
             </div>
 
             <ul className="flex flex-col gap-3">
-              {lesson.learning_objectives.map((objective, index) => (
+              {lesson.learning_objectives.map((objective) => (
                 <li key={objective.id} className="flex items-start gap-3">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                   <span className="text-sm leading-relaxed">
@@ -584,16 +697,22 @@ export default function CivilProtectionCourse33LessonPage() {
         )}
 
         {/* Nurrik key message */}
-        <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-900 dark:bg-amber-950/20">
-          <div className="mb-3 flex items-center gap-2">
-            <Lightbulb className="h-5 w-5 text-amber-600" />
-            <h2 className="font-extrabold">{t.nurrikMessage}</h2>
-          </div>
+        {getText(lesson.nurrik?.key_message, lang).trim() && (
+          <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 dark:border-amber-900 dark:bg-amber-950/20">
+            <div className="mb-3 flex items-center gap-2">
+              <Lightbulb className="h-5 w-5 text-amber-600" />
+              <h2 className="flex-1 font-extrabold">{t.nurrikMessage}</h2>
+              <SpeakButton
+                text={getText(lesson.nurrik.key_message, lang)}
+                lang={lang}
+              />
+            </div>
 
-          <p className="text-sm leading-relaxed">
-            {getText(lesson.nurrik?.key_message, lang)}
-          </p>
-        </section>
+            <p className="text-sm leading-relaxed">
+              {getText(lesson.nurrik.key_message, lang)}
+            </p>
+          </section>
+        )}
 
         {/* Lesson sections */}
         <section className="flex flex-col gap-4">
@@ -607,25 +726,49 @@ export default function CivilProtectionCourse33LessonPage() {
             const lines = getLines(section.content, lang);
             const isDefinitions = section.type === "definitions";
             const isSafetyRules = section.type === "safety_rules";
+            const sectionTitle = getText(section.title, lang);
+
+            // Մի ամբողջ բաժնի ձայնային տեքստը՝ մեկ կոճակի համար։
+            const sectionSpeechParts = [
+              sectionTitle,
+              ...lines,
+              ...(section.items ?? []).flatMap((item) => [
+                getText(item.term, lang),
+                getText(item.text, lang),
+              ]),
+              ...(section.groups ?? []).flatMap((group) => [
+                getText(group.label, lang),
+                ...getLines(group.content, lang),
+                ...(group.items ?? []).flatMap((item) => [
+                  getText(item.term, lang),
+                  getText(item.text, lang),
+                ]),
+              ]),
+              getText(section.note, lang),
+            ];
+
+            const sectionSpeechText = sectionSpeechParts
+              .filter((part) => Boolean(part?.trim()))
+              .join(". ");
 
             return (
               <article
                 key={section.id}
                 className="overflow-hidden rounded-2xl border border-border bg-card"
               >
-                <button
-                  type="button"
-                  onClick={() => toggleSection(section.id)}
-                  className="flex w-full items-center justify-between gap-3 p-4 text-left transition hover:bg-muted/40"
-                >
-                  <div className="flex min-w-0 items-start gap-3">
+                <div className="flex items-center gap-2 p-4">
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(section.id)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left transition"
+                  >
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-50 text-sm font-black text-red-700 dark:bg-red-950/40 dark:text-red-300">
                       {index + 1}
                     </span>
 
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <h3 className="font-bold leading-snug">
-                        {getText(section.title, lang)}
+                        {sectionTitle}
                       </h3>
 
                       {isDefinitions && (
@@ -640,14 +783,19 @@ export default function CivilProtectionCourse33LessonPage() {
                         </span>
                       )}
                     </div>
-                  </div>
 
-                  {isExpanded ? (
-                    <ChevronUp className="h-5 w-5 shrink-0 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground" />
-                  )}
-                </button>
+                    {isExpanded ? (
+                      <ChevronUp className="h-5 w-5 shrink-0 text-muted-foreground" />
+                    ) : (
+                      <ChevronDown className="h-5 w-5 shrink-0 text-muted-foreground" />
+                    )}
+                  </button>
+
+                  <SpeakButton
+                    text={sectionSpeechText}
+                    lang={lang}
+                  />
+                </div>
 
                 {isExpanded && (
                   <div className="flex flex-col gap-4 border-t border-border p-4">
@@ -704,6 +852,7 @@ export default function CivilProtectionCourse33LessonPage() {
                                 {getText(item.term, lang)}
                               </p>
                             )}
+
                             <p className="whitespace-pre-line text-sm leading-7 text-muted-foreground">
                               {getText(item.text, lang)}
                             </p>
@@ -731,7 +880,11 @@ export default function CivilProtectionCourse33LessonPage() {
           <section className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 dark:border-emerald-900 dark:bg-emerald-950/20">
             <div className="mb-4 flex items-center gap-2">
               <ShieldCheck className="h-5 w-5 text-emerald-600" />
-              <h2 className="font-extrabold">{t.keyPoints}</h2>
+              <h2 className="flex-1 font-extrabold">{t.keyPoints}</h2>
+              <SpeakButton
+                text={keyPointsSpeechText}
+                lang={lang}
+              />
             </div>
 
             <ul className="flex flex-col gap-3">
@@ -750,7 +903,14 @@ export default function CivilProtectionCourse33LessonPage() {
         {/* Nurrik conclusion */}
         {getText(lesson.nurrik?.conclusion, lang).trim() && (
           <section className="rounded-2xl border border-red-100 bg-red-50/60 p-5 dark:border-red-950 dark:bg-red-950/20">
-            <h2 className="mb-2 font-extrabold">{t.conclusion}</h2>
+            <div className="mb-2 flex items-center gap-2">
+              <h2 className="flex-1 font-extrabold">{t.conclusion}</h2>
+              <SpeakButton
+                text={getText(lesson.nurrik.conclusion, lang)}
+                lang={lang}
+              />
+            </div>
+
             <p className="text-sm leading-relaxed">
               {getText(lesson.nurrik.conclusion, lang)}
             </p>
@@ -843,6 +1003,7 @@ export default function CivilProtectionCourse33LessonPage() {
                           <h3 className="font-extrabold">
                             {attemptSummary.passed ? t.passed : t.failed}
                           </h3>
+
                           <p className="mt-1 text-sm text-muted-foreground">
                             {t.score}: {attemptSummary.score}%
                           </p>
@@ -908,6 +1069,7 @@ export default function CivilProtectionCourse33LessonPage() {
                   <dt className="font-semibold text-muted-foreground">
                     {label}
                   </dt>
+
                   <dd className="leading-relaxed">
                     {String(value)}
                   </dd>

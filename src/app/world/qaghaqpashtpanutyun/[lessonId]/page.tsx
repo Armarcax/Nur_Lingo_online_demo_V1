@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
+import { Volume2 } from "lucide-react";
 import Nuri from "@/components/Nuri";
 import type { NuriMood } from "@/components/Nuri";
 import {
@@ -11,6 +12,7 @@ import {
   loadContentLang, saveContentLang, loadMode, saveMode, saveResult,
   type Lang, type Mode, type CPQuestion,
 } from "@/lib/content/modules/civil-protection";
+import { getWavClient } from "@/lib/audio/WavClient";
 
 type Finished = { correct: number; total: number; award: number };
 
@@ -31,6 +33,61 @@ function Sources({ q, lang }: { q: CPQuestion; lang: Lang }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+
+/** Միասնական ձայնային կոճակ՝ հարցերի, պատասխանների և քարտերի համար։ */
+function SpeakButton({ text, lang }: { text: string; lang: Lang }) {
+  const listenLabel = lang === "hy" ? "Լսել" : lang === "en" ? "Listen" : "Слушать";
+
+  async function handleSpeak() {
+    const cleanText = text?.trim();
+    if (!cleanText) return;
+
+    // Կանգնեցնում ենք նախորդ browser TTS խոսքը։
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    // Հայերեն՝ NUR Lingo WAV.am ձայնային համակարգով։
+    if (lang === "hy") {
+      try {
+        const client = getWavClient();
+        if (client) {
+          await client.playPrompt(cleanText, "hy-en", "Ani");
+          return;
+        }
+      } catch (error) {
+        console.error("WAV playback error:", error);
+      }
+    }
+
+    // Անգլերեն և ռուսերեն՝ browser Speech Synthesis-ով։
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = lang === "en" ? "en-US" : lang === "ru" ? "ru-RU" : "hy-AM";
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleSpeak()}
+      disabled={!text?.trim()}
+      aria-label={listenLabel}
+      title={listenLabel}
+      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
+      style={{
+        borderColor: "var(--color-border)",
+        background: "var(--color-card2)",
+        color: "var(--hy-red)",
+        opacity: text?.trim() ? 1 : 0.4,
+      }}
+    >
+      <Volume2 className="h-4 w-4" />
+    </button>
   );
 }
 
@@ -199,7 +256,8 @@ export default function LessonPage() {
 
         <div className="flex items-start gap-3">
           <Nuri mood={mood} size={64} animate />
-          <h2 className="text-lg font-medium leading-snug pt-1">{q.question[lang]}</h2>
+          <h2 className="flex-1 text-lg font-medium leading-snug pt-1">{q.question[lang]}</h2>
+          <SpeakButton text={q.question[lang]} lang={lang} />
         </div>
 
         {mode === "quiz" && (
@@ -212,12 +270,15 @@ export default function LessonPage() {
               const bg = show ? (isRight ? "rgba(0,120,60,0.2)" : isSel ? "rgba(120,0,0,0.2)" : "var(--color-card)") : isSel ? "rgba(242,168,0,0.08)" : "var(--color-card)";
               const bd = show ? (isRight ? "rgba(0,200,100,0.5)" : isSel ? "rgba(217,0,18,0.5)" : "var(--color-border)") : isSel ? "var(--hy-orange)" : "var(--color-border)";
               return (
-                <button key={optId} disabled={show} onClick={() => setSelected(optId)} aria-pressed={isSel}
-                  className="w-full text-left p-3 rounded-2xl border-2 text-sm flex gap-2"
-                  style={{ background: bg, borderColor: bd, color: "var(--color-text)" }}>
-                  <span style={{ color: "var(--color-dim)" }}>{i + 1}.</span>
-                  <span>{text}</span>
-                </button>
+                <div key={optId} className="flex items-center gap-2">
+                  <button disabled={show} onClick={() => setSelected(optId)} aria-pressed={isSel}
+                    className="min-w-0 flex-1 text-left p-3 rounded-2xl border-2 text-sm flex gap-2"
+                    style={{ background: bg, borderColor: bd, color: "var(--color-text)" }}>
+                    <span style={{ color: "var(--color-dim)" }}>{i + 1}.</span>
+                    <span>{text}</span>
+                  </button>
+                  <SpeakButton text={text} lang={lang} />
+                </div>
               );
             })}
           </div>
@@ -225,7 +286,10 @@ export default function LessonPage() {
 
         {mode === "cards" && revealed && (
           <div className="card p-4 space-y-3">
-            <p className="text-xs" style={{ color: "var(--color-muted)" }}>{ui.correctAnswer}</p>
+            <div className="flex items-center gap-2">
+              <p className="flex-1 text-xs" style={{ color: "var(--color-muted)" }}>{ui.correctAnswer}</p>
+              <SpeakButton text={q.answer[lang]} lang={lang} />
+            </div>
             <p className="text-sm leading-relaxed">{q.answer[lang]}</p>
             <Sources q={q} lang={lang} />
           </div>
@@ -235,9 +299,12 @@ export default function LessonPage() {
           <div className={`p-4 rounded-2xl space-y-2 ${result === "ok" ? "feedback-correct" : "feedback-wrong"}`}>
             <p className="font-bold">{result === "ok" ? `✅ ${ui.correct}` : `❌ ${ui.wrong}`}</p>
             {result === "err" && (
-              <p className="text-sm">
-                <span className="opacity-70">{ui.correctAnswer}: </span>{q.answer[lang]}
-              </p>
+              <div className="flex items-start gap-2">
+                <p className="flex-1 text-sm">
+                  <span className="opacity-70">{ui.correctAnswer}: </span>{q.answer[lang]}
+                </p>
+                <SpeakButton text={q.answer[lang]} lang={lang} />
+              </div>
             )}
             <Sources q={q} lang={lang} />
             {result === "err" && <p className="text-xs opacity-70">{ui.repeatNote}</p>}

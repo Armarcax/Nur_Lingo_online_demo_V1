@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -12,15 +12,11 @@ import {
   Volume2,
   X,
 } from "lucide-react";
-import { PlaybackState } from "@/lib/audio";
 import { GlassCard } from "@/components/ui/glass-card";
-import { buildDisplayMap } from "@/lib/content/pickShuffle";
 import { loadMastery, updateMastery } from "@/lib/adaptive/mastery";
-import { useAudioEngine } from "@/lib/hooks/useAudioEngine";
+import { getWavClient, type WavClient } from "@/lib/audio/WavClient";
 import type {
   GrammarExercise,
-  GrammarFeedback,
-  GrammarItem,
   GrammarMatchItem,
   GrammarOrderItem,
   GrammarPickItem,
@@ -32,9 +28,13 @@ import type {
 
 type Stage = "learn" | "practice" | "done";
 type AnswerValue = string | number | number[];
-type ItemResult = { correct: boolean; explanation: string; answer: string };
+type ItemResult = {
+  correct: boolean;
+  explanation: string;
+  answer: string;
+};
 type ExerciseResult = Record<string, ItemResult>;
-type PlayEnglishAudio = (text: string, id: string) => void;
+type PlayGrammarAudio = (text: string, id: string) => void;
 
 const labels = {
   hy: {
@@ -52,7 +52,7 @@ const labels = {
     nextExercise: "Հաջորդ առաջադրանքը",
     prevExercise: "Նախորդը",
     correct: "Ճիշտ է",
-    incorrect: "Ոչ ճիշտ է",
+    incorrect: "Սխալ է",
     correctAnswer: "Ճիշտ պատասխանը",
     firstTry: "Առաջին փորձով ճիշտ",
     finishHint: "Ավարտելու համար լուծեք բոլոր հարցերը",
@@ -65,11 +65,62 @@ const labels = {
     audioError: "Ձայնը չհաջողվեց նվագարկել",
     reviewAccuracy: "Ամրապնդման ճշգրտություն",
     summaryTitle: "Դասն ավարտված է",
-    summarySubtitle: "Շարունակեք կանոնավոր կրկնությունը՝ գիտելիքն ամրապնդելու համար։",
+    summarySubtitle:
+      "Շարունակեք կանոնավոր կրկնությունը՝ գիտելիքն ամրապնդելու համար։",
     restart: "Նորից անցնել",
     nextReview: "Հաջորդ կրկնությունը",
     dueSoon: "Այսօր կամ վաղը",
+    unit: "Միավոր",
+    theoryCards: "Տեսական քարտեր",
+    rules: "Կանոններ",
+    examples: "Օրինակներ",
+    commonErrors: "Տարածված սխալներ",
+    spacedRepetition: "Պարբերական կրկնություն",
+    playAudio: "Նվագարկել ձայնը",
   },
+
+  en: {
+    back: "Back to grammar",
+    learn: "Learning",
+    practice: "Exercises",
+    recallStage: "Review",
+    continuePractice: "Continue to exercises",
+    continueStudy: "I've learned this · Finish",
+    continueRecall: "Continue to review",
+    finish: "Finish lesson",
+    reviewCard: "Write the correct English version",
+    check: "Check",
+    retry: "Try again",
+    nextExercise: "Next exercise",
+    prevExercise: "Previous",
+    correct: "Correct",
+    incorrect: "Incorrect",
+    correctAnswer: "Correct answer",
+    firstTry: "Correct on first attempt",
+    finishHint: "Complete all questions to finish",
+    task: "task",
+    answer: "Answer",
+    unknown: "Unknown exercise type",
+    missing: "Please enter your answer",
+    audioLoading: "Loading...",
+    audioPlaying: "Playing...",
+    audioError: "Could not play audio",
+    reviewAccuracy: "Review accuracy",
+    summaryTitle: "Lesson completed",
+    summarySubtitle:
+      "Keep reviewing regularly to strengthen what you have learned.",
+    restart: "Start again",
+    nextReview: "Next review",
+    dueSoon: "Today or tomorrow",
+    unit: "Unit",
+    theoryCards: "Theory cards",
+    rules: "Rules",
+    examples: "Examples",
+    commonErrors: "Common mistakes",
+    spacedRepetition: "Spaced repetition",
+    playAudio: "Play audio",
+  },
+
   ru: {
     back: "Назад к грамматике",
     learn: "Обучение",
@@ -88,8 +139,8 @@ const labels = {
     incorrect: "Неправильно",
     correctAnswer: "Правильный ответ",
     firstTry: "С первой попытки",
-    finishHint: "Выполните все пункты для завершения",
-    task: "Задание",
+    finishHint: "Выполните все задания для завершения",
+    task: "задание",
     answer: "Ответ",
     unknown: "Неизвестный тип задания",
     missing: "Заполните ответ",
@@ -97,13 +148,21 @@ const labels = {
     audioPlaying: "Воспроизведение...",
     audioError: "Не удалось воспроизвести звук",
     reviewAccuracy: "Точность закрепления",
-    summaryTitle: "Урок завершен",
-    summarySubtitle: "Продолжайте регулярное повторение для закрепления знаний.",
+    summaryTitle: "Урок завершён",
+    summarySubtitle:
+      "Продолжайте регулярно повторять материал для закрепления знаний.",
     restart: "Пройти снова",
     nextReview: "Следующее повторение",
     dueSoon: "Сегодня или завтра",
+    unit: "Раздел",
+    theoryCards: "Теоретические карточки",
+    rules: "Правила",
+    examples: "Примеры",
+    commonErrors: "Распространённые ошибки",
+    spacedRepetition: "Интервальное повторение",
+    playAudio: "Воспроизвести аудио",
   },
-};
+} satisfies Record<NativeLang, Record<string, string>>;
 
 function cleanSpeechText(value: string): string {
   return value
@@ -118,12 +177,15 @@ function localized(
   lang: NativeLang
 ): string {
   if (!field) return "";
+
   if (typeof field === "string") return field;
-  return field[lang] || field.hy || field.ru || "";
+
+  return field[lang] || field.hy || field.ru || field.en || "";
 }
 
 function normalizeAnswer(value: string, exact = false): string {
   if (exact) return value.trim();
+
   return value
     .toLowerCase()
     .replace(/[.,/#!$%^&*;:{}=\-_`~()?'"’]/g, "")
@@ -131,7 +193,13 @@ function normalizeAnswer(value: string, exact = false): string {
     .trim();
 }
 
-function RichText({ value, className = "" }: { value: string; className?: string }) {
+function RichText({
+  value,
+  className = "",
+}: {
+  value: string;
+  className?: string;
+}) {
   const parts = value.split(/(\*\*.*?\*\*)/g);
 
   return (
@@ -139,11 +207,15 @@ function RichText({ value, className = "" }: { value: string; className?: string
       {parts.map((part, index) => {
         if (part.startsWith("**") && part.endsWith("**")) {
           return (
-            <strong key={index} className="font-extrabold text-gray-900 dark:text-white">
+            <strong
+              key={index}
+              className="font-extrabold text-gray-900 dark:text-white"
+            >
               {part.slice(2, -2)}
             </strong>
           );
         }
+
         return <span key={index}>{part}</span>;
       })}
     </span>
@@ -159,7 +231,7 @@ function SpokenText({
 }: {
   value: string;
   id: string;
-  playAudio: PlayEnglishAudio;
+  playAudio: PlayGrammarAudio;
   nativeLang: NativeLang;
   className?: string;
 }) {
@@ -169,12 +241,14 @@ function SpokenText({
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <span className="font-bold">{value}</span>
+
       {audioText && (
         <button
           type="button"
           onClick={() => playAudio(audioText, id)}
           className="rounded-lg p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200"
-          title={copy.practice}
+          title={copy.playAudio}
+          aria-label={copy.playAudio}
         >
           <Volume2 size={16} />
         </button>
@@ -183,24 +257,40 @@ function SpokenText({
   );
 }
 
-function learningStage(exercise: GrammarExercise, lang: NativeLang): string {
-  const t = localized(exercise.instruction, lang) || "";
-  if (t) return t;
-  return exercise.type === "pick"
-    ? lang === "hy"
-      ? "Ընտրություն"
-      : "Выбор"
-    : exercise.type === "match"
-      ? lang === "hy"
-        ? "Համապատասխանեցում"
-        : "Сопоставление"
-      : exercise.type === "order"
-        ? lang === "hy"
-          ? "Շարադասություն"
-          : "Порядок слов"
-        : lang === "hy"
-          ? "Լրացում"
-          : "Ввод";
+function learningStage(
+  exercise: GrammarExercise,
+  lang: NativeLang
+): string {
+  const instruction = localized(exercise.instruction, lang);
+
+  if (instruction) return instruction;
+
+  const translations = {
+    hy: {
+      pick: "Ընտրություն",
+      match: "Համապատասխանեցում",
+      order: "Շարադասություն",
+      text: "Լրացում",
+    },
+    en: {
+      pick: "Multiple choice",
+      match: "Matching",
+      order: "Word order",
+      text: "Fill in",
+    },
+    ru: {
+      pick: "Выбор",
+      match: "Сопоставление",
+      order: "Порядок слов",
+      text: "Заполнение",
+    },
+  };
+
+  if (exercise.type === "pick") return translations[lang].pick;
+  if (exercise.type === "match") return translations[lang].match;
+  if (exercise.type === "order") return translations[lang].order;
+
+  return translations[lang].text;
 }
 
 export function GrammarUnitPlayer({
@@ -219,37 +309,116 @@ export function GrammarUnitPlayer({
   onFinish: (score: number, total: number) => void;
 }) {
   const copy = labels[nativeLang];
-  const audioEngine = useAudioEngine();
+  const [wavClient, setWavClient] = useState<WavClient | null>(null);
+  const speakingLockRef = useRef(false);
 
-  const playEnglishAudio = useCallback(
-    (text: string, id: string) => {
-      if (!text?.trim()) return;
+  // Use the same audio routing as the main Learn page:
+  // Armenian -> WAV.am with Ani, then browser TTS fallback.
+  // English/Russian -> language-matched female browser voice.
+  useEffect(() => {
+    try {
+      const client = getWavClient();
+      if (client) setWavClient(client);
+    } catch (error) {
+      console.warn("Grammar WAV client initialization failed", error);
+    }
+  }, []);
 
+  const playWithFemaleVoice = useCallback((text: string, lang: string): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      if (typeof window === "undefined" || !window.speechSynthesis) {
+        reject(new Error("Speech synthesis not supported"));
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
+      utterance.rate = lang === "hy" ? 1.5 : lang === "en" ? 1.1 : 1.15;
+      utterance.pitch = 1.3;
+      utterance.volume = 1;
+
+      const voices = window.speechSynthesis.getVoices();
+      const femaleVoiceNames = [
+        "Samantha", "Google UK English Female", "Karen", "Zira", "Alice",
+        "Victoria", "Emma", "Susan", "Tessa", "Google русский", "Anna",
+        "Elena", "Katya", "Marina", "Natalia", "Alena", "Ani",
+        "Google Հայերեն", "Armine", "Lusine",
+      ];
+
+      let selected: SpeechSynthesisVoice | null = null;
+      for (const name of femaleVoiceNames) {
+        selected = voices.find(
+          (voice) => voice.lang.toLowerCase().startsWith(lang.toLowerCase()) &&
+            voice.name.toLowerCase() === name.toLowerCase()
+        ) ?? null;
+        if (selected) break;
+      }
+      if (!selected) {
+        for (const name of femaleVoiceNames) {
+          selected = voices.find(
+            (voice) => voice.lang.toLowerCase().startsWith(lang.toLowerCase()) &&
+              voice.name.toLowerCase().includes(name.toLowerCase())
+          ) ?? null;
+          if (selected) break;
+        }
+      }
+      if (!selected) {
+        selected = voices.find(
+          (voice) => voice.lang.toLowerCase().startsWith(lang.toLowerCase()) &&
+            ["female", "samantha", "zira", "karen", "anna"].some((name) =>
+              voice.name.toLowerCase().includes(name)
+            )
+        ) ?? null;
+      }
+
+      if (selected) utterance.voice = selected;
+      else utterance.pitch = 1.5;
+
+      utterance.onend = () => resolve();
+      utterance.onerror = (event) => reject(event);
+      window.speechSynthesis.speak(utterance);
+    });
+  }, []);
+
+  const playGrammarAudio = useCallback(
+    async (text: string, id: string) => {
+      const cleanText = cleanSpeechText(text);
+      if (!cleanText) return;
+
+      // Prevent overlapping playback from rapid repeated clicks.
+      if (speakingLockRef.current) {
+        if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+        speakingLockRef.current = false;
+        return;
+      }
+
+      speakingLockRef.current = true;
       try {
-        if (
-          audioEngine.currentId === id &&
-          audioEngine.state === PlaybackState.PLAYING
-        ) {
-          audioEngine.stop();
-          return;
+        const targetLanguage = unit.targetLanguage;
+        if (targetLanguage === "hy" && wavClient) {
+          try {
+            await wavClient.playPrompt(cleanText, `${nativeLang}-${targetLanguage}`, "Ani");
+            return;
+          } catch (error) {
+            console.warn("Grammar WAV playback failed; using browser voice", error);
+          }
         }
 
-        audioEngine.play(text, "en");
+        await playWithFemaleVoice(cleanText, targetLanguage);
       } catch (error) {
-        console.warn("Grammar example audio could not be played", error);
+        console.warn(`Grammar audio could not be played (${id})`, error);
+      } finally {
+        speakingLockRef.current = false;
       }
     },
-    [
-      audioEngine.currentId,
-      audioEngine.play,
-      audioEngine.state,
-      audioEngine.stop,
-    ]
+    [nativeLang, playWithFemaleVoice, unit.targetLanguage, wavClient]
   );
 
   const [stage, setStage] = useState<Stage>(
     mode === "practice" ? "practice" : "learn"
   );
+
   const [currentExIndex, setCurrentExIndex] = useState(0);
 
   useEffect(() => {
@@ -258,26 +427,36 @@ export function GrammarUnitPlayer({
   }, [unit.id, mode]);
 
   const [completed, setCompleted] = useState<Record<string, boolean>>({});
+
   const [firstScores, setFirstScores] = useState<
     Record<string, { correct: number; total: number }>
   >({});
-  const [runId, setRunId] = useState(() => `${Date.now()}-${Math.random()}`);
+
+  const [runId, setRunId] = useState(
+    () => `${Date.now()}-${Math.random()}`
+  );
+
   const [completionScore, setCompletionScore] = useState<{
     correct: number;
     total: number;
   } | null>(null);
+
   const [nextReviewDate, setNextReviewDate] = useState<number | null>(null);
 
   const title = localized(unit.title, nativeLang);
+
   const doneCount = Object.values(completed).filter(Boolean).length;
+
   const totalItems = unit.exercises.reduce(
     (sum, exercise) => sum + exercise.items.length,
     0
   );
+
   const firstTryScore = Object.values(firstScores).reduce(
     (sum, entry) => sum + entry.correct,
     0
   );
+
   const firstTryTotal = Object.values(firstScores).reduce(
     (sum, entry) => sum + entry.total,
     0
@@ -285,20 +464,29 @@ export function GrammarUnitPlayer({
 
   useEffect(() => {
     const mastery = loadMastery()[`grammar:${unit.id}`];
+
     if (mastery?.nextReviewDate) {
       setNextReviewDate(mastery.nextReviewDate);
+    } else {
+      setNextReviewDate(null);
     }
   }, [unit.id]);
 
   const finishWithScore = (score: number, total: number) => {
-    const accuracy = total > 0 ? Math.round((score / total) * 100) : 100;
+    const accuracy =
+      total > 0 ? Math.round((score / total) * 100) : 100;
+
     const intervalDays = accuracy >= 80 ? 3 : 1;
-    const nextDate = Date.now() + intervalDays * 24 * 60 * 60 * 1000;
+
+    const nextDate =
+      Date.now() + intervalDays * 24 * 60 * 60 * 1000;
 
     updateMastery(`grammar:${unit.id}`, accuracy / 100);
+
     setNextReviewDate(nextDate);
     setCompletionScore({ correct: score, total });
     setStage("done");
+
     onFinish(score, total);
   };
 
@@ -317,8 +505,11 @@ export function GrammarUnitPlayer({
       correct: firstTryScore,
       total: firstTryTotal || totalItems,
     };
+
     const percent =
-      score.total > 0 ? Math.round((score.correct / score.total) * 100) : 100;
+      score.total > 0
+        ? Math.round((score.correct / score.total) * 100)
+        : 100;
 
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-12 text-center">
@@ -326,30 +517,49 @@ export function GrammarUnitPlayer({
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300">
             <CheckCircle2 size={36} />
           </div>
+
           <h1 className="mt-5 text-2xl font-black text-gray-900 dark:text-white sm:text-3xl">
             {copy.summaryTitle}
           </h1>
+
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
             {copy.summarySubtitle}
           </p>
 
           <div className="mt-8 grid grid-cols-2 gap-4">
             <div className="rounded-2xl border border-gray-100 bg-gray-50/80 p-4 dark:border-gray-800 dark:bg-gray-800/50">
-              <p className="text-xs font-bold text-gray-500">{copy.firstTry}</p>
+              <p className="text-xs font-bold text-gray-500">
+                {copy.firstTry}
+              </p>
+
               <p className="mt-1 text-2xl font-black text-rose-600">
                 {score.correct} / {score.total}
               </p>
-              <p className="text-xs font-semibold text-gray-400">{percent}%</p>
+
+              <p className="text-xs font-semibold text-gray-400">
+                {percent}%
+              </p>
             </div>
+
             <div className="rounded-2xl border border-gray-100 bg-gray-50/80 p-4 dark:border-gray-800 dark:bg-gray-800/50">
-              <p className="text-xs font-bold text-gray-500">{copy.nextReview}</p>
+              <p className="text-xs font-bold text-gray-500">
+                {copy.nextReview}
+              </p>
+
               <p className="mt-1 text-sm font-extrabold text-gray-800 dark:text-gray-100">
                 {nextReviewDate
-                  ? new Date(nextReviewDate).toLocaleDateString()
+                  ? new Date(nextReviewDate).toLocaleDateString(
+                      nativeLang === "hy"
+                        ? "hy-AM"
+                        : nativeLang === "ru"
+                          ? "ru-RU"
+                          : "en-US"
+                    )
                   : copy.dueSoon}
               </p>
+
               <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                Spaced repetition
+                {copy.spacedRepetition}
               </p>
             </div>
           </div>
@@ -363,6 +573,7 @@ export function GrammarUnitPlayer({
               <RotateCcw size={16} />
               {copy.restart}
             </button>
+
             <button
               type="button"
               onClick={onBack}
@@ -378,7 +589,9 @@ export function GrammarUnitPlayer({
   }
 
   const currentExercise = unit.exercises[currentExIndex];
-  const isLastExercise = currentExIndex >= unit.exercises.length - 1;
+
+  const isLastExercise =
+    currentExIndex >= unit.exercises.length - 1;
 
   return (
     <div className="mx-auto w-full max-w-5xl pb-8">
@@ -391,6 +604,7 @@ export function GrammarUnitPlayer({
           <ArrowLeft size={18} />
           {copy.back}
         </button>
+
         <span className="rounded-full bg-rose-100 px-3.5 py-1.5 text-xs font-bold text-rose-800 shadow-sm dark:bg-rose-950 dark:text-rose-200">
           {stage === "learn" ? copy.learn : copy.practice}
         </span>
@@ -401,7 +615,7 @@ export function GrammarUnitPlayer({
           unit={unit}
           title={title}
           nativeLang={nativeLang}
-          playAudio={playEnglishAudio}
+          playAudio={playGrammarAudio}
           onContinue={onStudyComplete}
         />
       ) : (
@@ -412,23 +626,25 @@ export function GrammarUnitPlayer({
                 <p className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
                   {copy.practice}
                 </p>
+
                 <h1 className="mt-1 text-2xl font-black text-gray-900 dark:text-white">
                   {title}
                 </h1>
               </div>
+
               <div className="flex items-center gap-2 self-start sm:self-auto">
                 <span className="rounded-2xl bg-rose-50 px-3.5 py-1.5 text-xs font-black text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
                   {unit.exercises.length > 0
                     ? `${currentExIndex + 1} / ${unit.exercises.length}`
                     : "0 / 0"}
                 </span>
+
                 <span className="rounded-2xl bg-gray-100 px-3.5 py-1.5 text-xs font-bold text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                   {doneCount} {copy.task}
                 </span>
               </div>
             </div>
 
-            {/* Առաջընթացի սանդղակ (Progress Bar) */}
             <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
               <motion.div
                 className="h-full rounded-full bg-gradient-to-r from-rose-500 via-rose-600 to-amber-500"
@@ -439,39 +655,50 @@ export function GrammarUnitPlayer({
                       ? Math.min(
                           100,
                           ((currentExIndex +
-                            (currentExercise && completed[currentExercise.id] ? 1 : 0)) /
+                            (currentExercise &&
+                            completed[currentExercise.id]
+                              ? 1
+                              : 0)) /
                             unit.exercises.length) *
                             100
                         )
                       : 0
                   }%`,
                 }}
-                transition={{ duration: 0.35, ease: "easeOut" }}
+                transition={{
+                  duration: 0.35,
+                  ease: "easeOut",
+                }}
               />
             </div>
 
-            {/* Քայլերի կոճակներ (Step Pills) */}
             {unit.exercises.length > 1 && (
               <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1">
                 {unit.exercises.map((exItem, idx) => {
+
                   const isDone = completed[exItem.id];
                   const isCurrent = idx === currentExIndex;
+
                   return (
                     <button
                       key={exItem.id}
                       type="button"
                       onClick={() => {
                         setCurrentExIndex(idx);
+
                         if (typeof window !== "undefined") {
-                          window.scrollTo({ top: 0, behavior: "smooth" });
+                          window.scrollTo({
+                            top: 0,
+                            behavior: "smooth",
+                          });
                         }
                       }}
                       className={`flex h-7 min-w-7 items-center justify-center rounded-xl px-2.5 text-xs font-black transition ${
                         isCurrent
                           ? "bg-rose-600 text-white shadow-sm ring-2 ring-rose-600/30"
                           : isDone
-                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                          : "bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
+                            ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                            : "bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
                       }`}
                       aria-label={`${copy.task} ${idx + 1}`}
                     >
@@ -483,7 +710,6 @@ export function GrammarUnitPlayer({
             )}
           </div>
 
-          {/* Մեկական ընթացիկ առաջադրանքի քարտ */}
           <AnimatePresence mode="wait">
             {currentExercise ? (
               <motion.div
@@ -500,10 +726,14 @@ export function GrammarUnitPlayer({
                   index={currentExIndex}
                   total={unit.exercises.length}
                   nativeLang={nativeLang}
-                  playAudio={playEnglishAudio}
+                  playAudio={playGrammarAudio}
                   isLast={isLastExercise}
                   onChecked={(id, correct, total, isFirst) => {
-                    setCompleted((prev) => ({ ...prev, [id]: true }));
+                    setCompleted((prev) => ({
+                      ...prev,
+                      [id]: true,
+                    }));
+
                     if (isFirst) {
                       setFirstScores((prev) => ({
                         ...prev,
@@ -521,8 +751,12 @@ export function GrammarUnitPlayer({
                   onNext={() => {
                     if (currentExIndex < unit.exercises.length - 1) {
                       setCurrentExIndex((prev) => prev + 1);
+
                       if (typeof window !== "undefined") {
-                        window.scrollTo({ top: 0, behavior: "smooth" });
+                        window.scrollTo({
+                          top: 0,
+                          behavior: "smooth",
+                        });
                       }
                     } else {
                       finishWithScore(
@@ -535,8 +769,12 @@ export function GrammarUnitPlayer({
                     currentExIndex > 0
                       ? () => {
                           setCurrentExIndex((prev) => prev - 1);
+
                           if (typeof window !== "undefined") {
-                            window.scrollTo({ top: 0, behavior: "smooth" });
+                            window.scrollTo({
+                              top: 0,
+                              behavior: "smooth",
+                            });
                           }
                         }
                       : undefined
@@ -548,10 +786,14 @@ export function GrammarUnitPlayer({
                 <p className="text-sm font-semibold text-gray-500 dark:text-gray-400">
                   {copy.missing}
                 </p>
+
                 <button
                   type="button"
                   onClick={() =>
-                    finishWithScore(firstTryScore, firstTryTotal || totalItems)
+                    finishWithScore(
+                      firstTryScore,
+                      firstTryTotal || totalItems
+                    )
                   }
                   className="mt-4 inline-flex items-center gap-2 rounded-xl bg-rose-600 px-6 py-2.5 text-xs font-bold text-white"
                 >
@@ -576,7 +818,7 @@ function LearningView({
   unit: GrammarUnit;
   title: string;
   nativeLang: NativeLang;
-  playAudio: PlayEnglishAudio;
+  playAudio: PlayGrammarAudio;
   onContinue: () => void;
 }) {
   const copy = labels[nativeLang];
@@ -587,13 +829,14 @@ function LearningView({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-3.5 py-1 text-xs font-black tracking-wide text-white shadow-sm">
             <BookOpen size={13} />
-            Unit {unit.unitNumber}
+            {copy.unit} {unit.unitNumber}
           </span>
         </div>
 
         <h1 className="mt-4 text-2xl font-black text-gray-900 dark:text-white sm:text-3xl">
           {title}
         </h1>
+
         {unit.explanation && (
           <div className="mt-4 rounded-2xl bg-white/70 p-4 backdrop-blur dark:bg-gray-900/60 sm:p-5">
             <RichText
@@ -603,33 +846,37 @@ function LearningView({
           </div>
         )}
 
-        {unit.learningObjectives && unit.learningObjectives.length > 0 && (
-          <div className="mt-5 flex flex-wrap gap-2">
-            {unit.learningObjectives.map((item, idx) => (
-              <span
-                key={idx}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm dark:bg-gray-800 dark:text-gray-200"
-              >
-                <Check size={13} className="text-rose-600" />
-                {localized(item, nativeLang)}
-              </span>
-            ))}
-          </div>
-        )}
+        {unit.learningObjectives &&
+          unit.learningObjectives.length > 0 && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {unit.learningObjectives.map((item, idx) => (
+                <span
+                  key={idx}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm dark:bg-gray-800 dark:text-gray-200"
+                >
+                  <Check size={13} className="text-rose-600" />
+                  {localized(item, nativeLang)}
+                </span>
+              ))}
+            </div>
+          )}
       </div>
 
       {unit.cards && unit.cards.length > 0 && (
         <div className="space-y-4">
           <h2 className="text-sm font-black uppercase tracking-wider text-gray-400">
-            Տեսական քարտեր
+            {copy.theoryCards}
           </h2>
+
           <div className="grid gap-4 sm:grid-cols-2">
             {unit.cards.map((card, index) => (
               <motion.article
                 key={card.id}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(index * 0.035, 0.25) }}
+                transition={{
+                  delay: Math.min(index * 0.035, 0.25),
+                }}
                 className="rounded-2xl border border-gray-200 bg-white/80 p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900/60"
               >
                 {card.title && (
@@ -637,15 +884,18 @@ function LearningView({
                     {localized(card.title, nativeLang)}
                   </h3>
                 )}
+
                 <RichText
                   value={localized(card.body, nativeLang)}
                   className="text-sm leading-7 text-gray-700 dark:text-gray-200"
                 />
+
                 {card.formula && (
                   <p className="mt-3 rounded-xl bg-gray-50 px-3 py-2 text-center font-mono text-sm font-bold text-rose-700 dark:bg-gray-800 dark:text-rose-200">
                     {card.formula}
                   </p>
                 )}
+
                 {(card.targetText || card.example) && (
                   <div className="mt-3 flex items-center justify-between rounded-xl bg-rose-50/60 px-3 py-2 text-xs font-bold text-rose-950 dark:bg-rose-950/40 dark:text-rose-200">
                     <SpokenText
@@ -665,8 +915,9 @@ function LearningView({
       {unit.rules && unit.rules.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-sm font-black uppercase tracking-wider text-gray-400">
-            Կանոններ
+            {copy.rules}
           </h2>
+
           <div className="space-y-3">
             {unit.rules.map((rule) => (
               <div
@@ -678,10 +929,12 @@ function LearningView({
                     {rule.formula}
                   </p>
                 )}
+
                 <RichText
                   value={localized(rule.statement, nativeLang)}
                   className="text-sm leading-relaxed text-gray-800 dark:text-gray-100"
                 />
+
                 {rule.targetText && (
                   <div className="mt-2 text-xs font-semibold text-gray-500">
                     <SpokenText
@@ -701,8 +954,9 @@ function LearningView({
       {unit.examples && unit.examples.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-sm font-black uppercase tracking-wider text-gray-400">
-            Օրինակներ
+            {copy.examples}
           </h2>
+
           <div className="grid gap-3 sm:grid-cols-2">
             {unit.examples.map((example) => (
               <div
@@ -713,6 +967,7 @@ function LearningView({
                   <p className="text-sm font-bold text-gray-900 dark:text-white">
                     {example.targetText}
                   </p>
+
                   <button
                     type="button"
                     onClick={() =>
@@ -722,11 +977,13 @@ function LearningView({
                       )
                     }
                     className="p-1 text-gray-400 hover:text-rose-600"
-                    aria-label="Play example audio"
+                    aria-label={copy.playAudio}
+                    title={copy.playAudio}
                   >
                     <Volume2 size={15} />
                   </button>
                 </div>
+
                 {localized(example.translation, nativeLang) && (
                   <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
                     {localized(example.translation, nativeLang)}
@@ -741,8 +998,9 @@ function LearningView({
       {unit.commonErrors && unit.commonErrors.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-sm font-black uppercase tracking-wider text-rose-500">
-            Տարածված սխալներ
+            {copy.commonErrors}
           </h2>
+
           <div className="space-y-3">
             {unit.commonErrors.map((error) => (
               <div
@@ -753,11 +1011,14 @@ function LearningView({
                   <span className="line-through font-semibold text-rose-600">
                     {error.wrong}
                   </span>
+
                   <ChevronRight size={14} className="text-gray-400" />
+
                   <span className="font-bold text-emerald-600">
                     {error.correct}
                   </span>
                 </div>
+
                 <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
                   {localized(error.explanation, nativeLang)}
                 </p>
@@ -801,18 +1062,28 @@ function ExerciseCard({
   index: number;
   total: number;
   nativeLang: NativeLang;
-  playAudio: PlayEnglishAudio;
+  playAudio: PlayGrammarAudio;
   isLast: boolean;
-  onChecked: (id: string, correct: number, total: number, isFirst: boolean) => void;
+  onChecked: (
+    id: string,
+    correct: number,
+    total: number,
+    isFirst: boolean
+  ) => void;
   onReset: (id: string) => void;
   onNext?: () => void;
   onPrev?: () => void;
 }) {
   const copy = labels[nativeLang];
-  const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
+
+  const [answers, setAnswers] = useState<
+    Record<string, AnswerValue>
+  >({});
+
   const [results, setResults] = useState<ExerciseResult | null>(null);
   const [firstCheckDone, setFirstCheckDone] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
+
   const stage = learningStage(exercise, nativeLang);
   const checked = results !== null;
 
@@ -825,12 +1096,15 @@ function ExerciseCard({
 
   const allAnswered = useMemo(() => {
     if (exercise.type === "pick" || exercise.type === "match") {
-      return exercise.items.every((item) => answers[item.id] !== undefined);
+      return exercise.items.every(
+        (item) => answers[item.id] !== undefined
+      );
     }
 
     if (exercise.type === "order") {
       return exercise.items.every((item) => {
         const value = answers[item.id];
+
         return (
           Array.isArray(value) &&
           value.length === (item as GrammarOrderItem).words.length
@@ -841,34 +1115,70 @@ function ExerciseCard({
     if (["gap", "write", "fix"].includes(exercise.type)) {
       return exercise.items.every((item) => {
         const value = answers[item.id];
-        return typeof value === "string" && value.trim().length > 0;
+
+        return (
+          typeof value === "string" &&
+          value.trim().length > 0
+        );
       });
     }
 
     return false;
   }, [answers, exercise]);
 
-  const handlePickSelect = (itemId: string, optionIndex: number) => {
+  const handlePickSelect = (
+    itemId: string,
+    optionIndex: number
+  ) => {
     if (checked) return;
-    setAnswers((prev) => ({ ...prev, [itemId]: optionIndex }));
+
+    setAnswers((prev) => ({
+      ...prev,
+      [itemId]: optionIndex,
+    }));
+
     setStatusMessage("");
   };
 
-  const handleMatchSelect = (itemId: string, selectedKey: string) => {
+  const handleMatchSelect = (
+    itemId: string,
+    selectedKey: string
+  ) => {
     if (checked) return;
-    setAnswers((prev) => ({ ...prev, [itemId]: selectedKey }));
+
+    setAnswers((prev) => ({
+      ...prev,
+      [itemId]: selectedKey,
+    }));
+
     setStatusMessage("");
   };
 
-  const handleOrderChange = (itemId: string, wordIndices: number[]) => {
+  const handleOrderChange = (
+    itemId: string,
+    wordIndices: number[]
+  ) => {
     if (checked) return;
-    setAnswers((prev) => ({ ...prev, [itemId]: wordIndices }));
+
+    setAnswers((prev) => ({
+      ...prev,
+      [itemId]: wordIndices,
+    }));
+
     setStatusMessage("");
   };
 
-  const handleTextChange = (itemId: string, value: string) => {
+  const handleTextChange = (
+    itemId: string,
+    value: string
+  ) => {
     if (checked) return;
-    setAnswers((prev) => ({ ...prev, [itemId]: value }));
+
+    setAnswers((prev) => ({
+      ...prev,
+      [itemId]: value,
+    }));
+
     setStatusMessage("");
   };
 
@@ -891,25 +1201,39 @@ function ExerciseCard({
         const selected = answers[item.id] as number;
 
         isCorrect = selected === pickItem.correctIndex;
-        answerStr = pickItem.options[pickItem.correctIndex] || "";
 
-        const optionFeedback = pickItem.feedback?.options?.[selected];
+        answerStr =
+          pickItem.options[pickItem.correctIndex] || "";
+
+        const optionFeedback =
+          pickItem.feedback?.options?.[selected];
+
         const chosenFeedback =
           optionFeedback && optionFeedback !== null
             ? optionFeedback
             : pickItem.feedback?.correct;
+
         exp = localized(chosenFeedback, nativeLang);
       } else if (exercise.type === "match") {
         const matchItem = item as GrammarMatchItem;
         const selected = (answers[item.id] as string) || "";
 
         isCorrect =
-          normalizeAnswer(selected) === normalizeAnswer(matchItem.answer);
+          normalizeAnswer(selected) ===
+          normalizeAnswer(matchItem.answer);
+
         answerStr = matchItem.answer;
-        exp = localized(matchItem.feedback?.correct, nativeLang);
+
+        exp = localized(
+          matchItem.feedback?.correct,
+          nativeLang
+        );
       } else if (exercise.type === "order") {
         const orderItem = item as GrammarOrderItem;
-        const selected = (answers[item.id] as number[]) || [];
+
+        const selected =
+          (answers[item.id] as number[]) || [];
+
         const selectedSentence = selected
           .map((wordIndex) => orderItem.words[wordIndex])
           .join(" ");
@@ -917,32 +1241,54 @@ function ExerciseCard({
         isCorrect = orderItem.accepted.some(
           (accepted) =>
             normalizeAnswer(accepted, exercise.exact) ===
-            normalizeAnswer(selectedSentence, exercise.exact)
+            normalizeAnswer(
+              selectedSentence,
+              exercise.exact
+            )
         );
 
         answerStr = orderItem.accepted[0] || "";
-        exp = localized(orderItem.feedback?.correct, nativeLang);
-      } else if (["gap", "write", "fix"].includes(exercise.type)) {
+
+        exp = localized(
+          orderItem.feedback?.correct,
+          nativeLang
+        );
+      } else if (
+        ["gap", "write", "fix"].includes(exercise.type)
+      ) {
         const textItem = item as GrammarTextItem;
-        const entered = (answers[item.id] as string) || "";
-        const exact = textItem.exact ?? exercise.exact ?? false;
+
+        const entered =
+          (answers[item.id] as string) || "";
+
+        const exact =
+          textItem.exact ?? exercise.exact ?? false;
 
         isCorrect = textItem.accepted.some((accepted) =>
           exact
             ? accepted.trim() === entered.trim()
-            : normalizeAnswer(accepted) === normalizeAnswer(entered)
+            : normalizeAnswer(accepted) ===
+              normalizeAnswer(entered)
         );
 
         answerStr = textItem.accepted[0] || "";
 
-        const targetedFeedback = textItem.feedback?.targeted;
+        const targetedFeedback =
+          textItem.feedback?.targeted;
+
+
         const targetedEntry = targetedFeedback
           ? Object.entries(targetedFeedback).find(
-              ([key]) => normalizeAnswer(key) === normalizeAnswer(entered)
+              ([key]) =>
+                normalizeAnswer(key) ===
+                normalizeAnswer(entered)
             )
           : undefined;
 
-        const chosenFeedback = targetedEntry?.[1] || textItem.feedback?.correct;
+        const chosenFeedback =
+          targetedEntry?.[1] ||
+          textItem.feedback?.correct;
+
         exp = localized(chosenFeedback, nativeLang);
       }
 
@@ -956,9 +1302,17 @@ function ExerciseCard({
     });
 
     setResults(newResults);
+
     const isFirst = !firstCheckDone;
+
     setFirstCheckDone(true);
-    onChecked(exercise.id, correctCount, exercise.items.length, isFirst);
+
+    onChecked(
+      exercise.id,
+      correctCount,
+      exercise.items.length,
+      isFirst
+    );
   };
 
   const handleReset = () => {
@@ -968,7 +1322,8 @@ function ExerciseCard({
   };
 
   const currentScore = results
-    ? Object.values(results).filter((r) => r.correct).length
+    ? Object.values(results).filter((result) => result.correct)
+        .length
     : 0;
 
   return (
@@ -978,14 +1333,17 @@ function ExerciseCard({
           <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-rose-100 text-xs font-black text-rose-700 dark:bg-rose-950 dark:text-rose-300">
             {index + 1}
           </span>
+
           <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
             {stage}
           </span>
         </div>
+
         <div className="flex items-center gap-3">
           <span className="text-xs font-semibold text-gray-400">
             {exercise.items.length} {copy.task}
           </span>
+
           {checked && (
             <span
               className={`rounded-full px-3 py-0.5 text-xs font-black ${
@@ -1028,9 +1386,9 @@ function ExerciseCard({
                   result={itemResult}
                   disabled={checked}
                   nativeLang={nativeLang}
-                  unitId={unitId}
-                  playAudio={playAudio}
-                  onSelect={(idx) => handlePickSelect(item.id, idx)}
+                  onSelect={(idx) =>
+                    handlePickSelect(item.id, idx)
+                  }
                 />
               )}
 
@@ -1040,38 +1398,43 @@ function ExerciseCard({
                   options={exercise.items.map(
                     (i) => (i as GrammarMatchItem).answer
                   )}
+                  selected={answers[item.id] as string}
                   result={itemResult}
                   disabled={checked}
                   nativeLang={nativeLang}
-                  unitId={unitId}
-                  playAudio={playAudio}
-                  onSelect={(rightVal) => handleMatchSelect(item.id, rightVal)}
+                  onSelect={(rightVal) =>
+                    handleMatchSelect(item.id, rightVal)
+                  }
                 />
               )}
 
               {exercise.type === "order" && (
                 <OrderItemCard
                   item={item as GrammarOrderItem}
-                  selected={(answers[item.id] as number[]) || []}
+                  selected={
+                    (answers[item.id] as number[]) || []
+                  }
                   result={itemResult}
                   disabled={checked}
                   nativeLang={nativeLang}
-                  unitId={unitId}
-                  playAudio={playAudio}
-                  onChange={(indices) => handleOrderChange(item.id, indices)}
+                  onChange={(indices) =>
+                    handleOrderChange(item.id, indices)
+                  }
                 />
               )}
 
-              {["gap", "write", "fix"].includes(exercise.type) && (
+              {["gap", "write", "fix"].includes(
+                exercise.type
+              ) && (
                 <TextItemCard
                   item={item as GrammarTextItem}
                   value={(answers[item.id] as string) || ""}
                   result={itemResult}
                   disabled={checked}
                   nativeLang={nativeLang}
-                  unitId={unitId}
-                  playAudio={playAudio}
-                  onChange={(val) => handleTextChange(item.id, val)}
+                  onChange={(val) =>
+                    handleTextChange(item.id, val)
+                  }
                 />
               )}
 
@@ -1080,22 +1443,27 @@ function ExerciseCard({
                   <div className="flex items-center gap-1.5 font-bold">
                     {itemResult.correct ? (
                       <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                        <Check size={14} /> {copy.correct}
+                        <Check size={14} />
+                        {copy.correct}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400">
-                        <X size={14} /> {copy.incorrect}
+                        <X size={14} />
+                        {copy.incorrect}
                       </span>
                     )}
                   </div>
-                  {!itemResult.correct && itemResult.answer && (
-                    <p className="mt-1 font-semibold text-gray-700 dark:text-gray-300">
-                      {copy.correctAnswer}:{" "}
-                      <span className="text-emerald-600 dark:text-emerald-400">
-                        {itemResult.answer}
-                      </span>
-                    </p>
-                  )}
+
+                  {!itemResult.correct &&
+                    itemResult.answer && (
+                      <p className="mt-1 font-semibold text-gray-700 dark:text-gray-300">
+                        {copy.correctAnswer}:{" "}
+                        <span className="text-emerald-600 dark:text-emerald-400">
+                          {itemResult.answer}
+                        </span>
+                      </p>
+                    )}
+
                   {itemResult.explanation && (
                     <p className="mt-1 text-gray-500 dark:text-gray-400">
                       {itemResult.explanation}
@@ -1141,6 +1509,7 @@ function ExerciseCard({
                 <RotateCcw size={14} />
                 {copy.retry}
               </button>
+
               {onNext && (
                 <button
                   type="button"
@@ -1184,8 +1553,6 @@ function PickItemCard({
   result,
   disabled,
   nativeLang,
-  unitId,
-  playAudio,
   onSelect,
 }: {
   item: GrammarPickItem;
@@ -1193,39 +1560,22 @@ function PickItemCard({
   result?: ItemResult;
   disabled: boolean;
   nativeLang: NativeLang;
-  unitId: string;
-  playAudio: PlayEnglishAudio;
   onSelect: (index: number) => void;
 }) {
-  const promptAudioText =
-    typeof item.prompt === "string"
-      ? item.prompt
-      : item.prompt.en || item.prompt.hy || item.prompt.ru || "";
-
   return (
     <div>
       <div className="mb-3 flex items-start justify-between gap-3">
         <p className="text-sm font-bold text-gray-900 dark:text-white">
           {localized(item.prompt, nativeLang)}
         </p>
-        {promptAudioText && (
-          <button
-            type="button"
-            onClick={() =>
-              playAudio(promptAudioText, `pick-${unitId}-${item.id}`)
-            }
-            className="p-1 text-gray-400 hover:text-rose-600"
-            aria-label="Play audio"
-          >
-            <Volume2 size={15} />
-          </button>
-        )}
+
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2">
         {item.options.map((opt, idx) => {
           const isSelected = selected === idx;
           const isCorrect = idx === item.correctIndex;
+
           let btnStyle =
             "border-gray-200 hover:border-gray-300 dark:border-gray-700";
 
@@ -1251,6 +1601,7 @@ function PickItemCard({
               className={`flex items-center justify-between rounded-xl border p-3 text-left text-sm transition ${btnStyle}`}
             >
               <span>{opt}</span>
+
               {isSelected && (
                 <div className="h-2 w-2 rounded-full bg-rose-600" />
               )}
@@ -1269,8 +1620,6 @@ function MatchItemCard({
   result,
   disabled,
   nativeLang,
-  unitId,
-  playAudio,
   onSelect,
 }: {
   item: GrammarMatchItem;
@@ -1279,18 +1628,12 @@ function MatchItemCard({
   result?: ItemResult;
   disabled: boolean;
   nativeLang: NativeLang;
-  unitId: string;
-  playAudio: PlayEnglishAudio;
   onSelect: (val: string) => void;
 }) {
   const uniqueOptions = useMemo(
     () => Array.from(new Set(options)),
     [options]
   );
-  const promptAudioText =
-    typeof item.prompt === "string"
-      ? item.prompt
-      : item.prompt.en || item.prompt.hy || item.prompt.ru || "";
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1298,18 +1641,7 @@ function MatchItemCard({
         <span className="text-sm font-bold text-gray-900 dark:text-white">
           {localized(item.prompt, nativeLang)}
         </span>
-        {promptAudioText && (
-          <button
-            type="button"
-            onClick={() =>
-              playAudio(promptAudioText, `match-${unitId}-${item.id}`)
-            }
-            className="p-1 text-gray-400 hover:text-rose-600"
-            aria-label="Play audio"
-          >
-            <Volume2 size={14} />
-          </button>
-        )}
+
       </div>
 
       <select
@@ -1321,6 +1653,7 @@ function MatchItemCard({
         <option value="" disabled>
           {labels[nativeLang].answer}
         </option>
+
         {uniqueOptions.map((opt, idx) => (
           <option key={idx} value={opt}>
             {opt}
@@ -1337,8 +1670,6 @@ function OrderItemCard({
   result,
   disabled,
   nativeLang,
-  unitId,
-  playAudio,
   onChange,
 }: {
   item: GrammarOrderItem;
@@ -1346,29 +1677,30 @@ function OrderItemCard({
   result?: ItemResult;
   disabled: boolean;
   nativeLang: NativeLang;
-  unitId: string;
-  playAudio: PlayEnglishAudio;
   onChange: (indices: number[]) => void;
 }) {
   const remaining = useMemo(() => {
     return item.words
       .map((word, idx) => ({ word, idx }))
-      .filter((w) => !selected.includes(w.idx));
+      .filter((word) => !selected.includes(word.idx));
   }, [item.words, selected]);
 
   const addWord = (idx: number) => {
     if (disabled) return;
+
     onChange([...selected, idx]);
   };
 
   const removeWord = (idxToRemove: number) => {
     if (disabled) return;
-    onChange(selected.filter((idx) => idx !== idxToRemove));
+
+    onChange(
+      selected.filter((idx) => idx !== idxToRemove)
+    );
   };
 
   return (
     <div>
-      {/* Ընտրված բառերի շարք */}
       <div className="mb-3 min-h-[46px] rounded-xl border border-dashed border-gray-300 bg-gray-50/70 p-2 dark:border-gray-700 dark:bg-gray-800/40">
         <div className="flex flex-wrap gap-1.5">
           {selected.map((idx) => (
@@ -1386,7 +1718,6 @@ function OrderItemCard({
         </div>
       </div>
 
-      {/* Մնացած բառերը */}
       <div className="flex flex-wrap gap-1.5">
         {remaining.map(({ word, idx }) => (
           <button
@@ -1410,8 +1741,6 @@ function TextItemCard({
   result,
   disabled,
   nativeLang,
-  unitId,
-  playAudio,
   onChange,
 }: {
   item: GrammarTextItem;
@@ -1419,8 +1748,6 @@ function TextItemCard({
   result?: ItemResult;
   disabled: boolean;
   nativeLang: NativeLang;
-  unitId: string;
-  playAudio: PlayEnglishAudio;
   onChange: (val: string) => void;
 }) {
   return (
@@ -1430,6 +1757,7 @@ function TextItemCard({
           {localized(item.prompt, nativeLang)}
         </p>
       </div>
+
       <input
         type="text"
         disabled={disabled}

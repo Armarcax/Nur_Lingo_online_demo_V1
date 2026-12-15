@@ -199,6 +199,8 @@ export default function WorldPage() {
   const [units, setUnits] = useState<MultiUnit[]>([]);
   const [allLessons, setAllLessons] = useState<MultiLesson[]>([]);
   const [native, setNative] = useState<LangCode>("en");
+  const [learning, setLearning] = useState<LangCode>("hy");
+  const [interfaceLang, setInterfaceLang] = useState<LangCode>("en");
   const [pair, setPair] = useState<LangPair>("en-hy");
   const [quests, setQuests] = useState<Quest[]>([]);
   const [selectedUnit, setSelectedUnit] = useState<string | null>(null);
@@ -212,7 +214,10 @@ export default function WorldPage() {
     try {
       const config = loadLangConfig();
       const p = (config?.pair || "en-hy") as LangPair;
-      setNative((config?.native || "en") as LangCode); setPair(p);
+      setNative((config?.native || "en") as LangCode);
+      setLearning((config?.learning || p.split("-")[1] || "hy") as LangCode);
+      setInterfaceLang((config?.interfaceLang || config?.native || "en") as LangCode);
+      setPair(p);
 
       const r = syncHearts(); const withFreeze = checkAndApplyFreeze(); const res = checkStreakMilestones(); const goalRes = checkDailyGoalBonus();
       const mergedRewards: UserRewards = { ...r, ...withFreeze, ...(res.rewards || {}), ...(goalRes.rewards || {}) };
@@ -422,80 +427,115 @@ export default function WorldPage() {
 
         {/* ✅ ─── EXPLORE SECTION (3 CARDS) ─── */}
         <div className="max-w-4xl mx-auto px-4 pb-10 w-full">
-          <div className="flex items-center gap-2 mb-4 px-2">
-            <Sparkles className="text-amber-500" size={20} />
-            <h2 className="text-lg font-black text-gray-800 dark:text-white uppercase tracking-wider">Հետազոտիր և Սովորիր</h2>
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {/* Direct entry to the English grammar lessons */}
-            <Link href="/grammar" className="w-full">
-              <motion.div
-                whileHover={{ scale: 1.03, y: -3 }}
-                whileTap={{ scale: 0.97 }}
-                className="group relative h-full w-full rounded-3xl bg-gradient-to-br from-rose-600 to-amber-500 p-1 shadow-[0_8px_30px_rgba(225,29,72,0.22)] transition-shadow hover:shadow-xl"
-              >
-                <div className="flex h-full flex-col items-center justify-center rounded-[22px] bg-gray-900/95 px-4 py-5 text-center">
-                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-rose-500 to-amber-300 shadow-[0_0_20px_rgba(255,215,0,0.35)]">
-                    <BookOpen size={24} className="text-white" />
-                  </div>
-                  <h3 className="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-rose-200 to-amber-300">
-                    {native === "ru" ? "Английская грамматика" : "Անգլերենի քերականություն"}
-                  </h3>
-                  <p className="mt-1 text-[10px] font-medium text-gray-400">{native === "ru" ? "115 уроков · объяснения на армянском и русском" : "115 դաս · հայերեն և ռուսերեն բացատրություններով"}</p>
-                  <span className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-400 px-4 py-2 text-xs font-extrabold text-white shadow-md shadow-rose-950/20 transition group-hover:brightness-110">
-                    {native === "ru" ? "Открыть уроки" : "Բացել դասերը"}<ChevronRight size={15} aria-hidden="true" />
-                  </span>
-                </div>
-              </motion.div>
-            </Link>
+          {(() => {
+            const copy = {
+              hy: {
+                explore: "Հետազոտիր և սովորիր",
+                grammar: { hy: "Հայերենի քերականություն", en: "Անգլերենի քերականություն", ru: "Ռուսերենի քերականություն" },
+                grammarInfo: "Անպայման նայիր",
+                openLessons: "Բացել դասերը",
+                reading: "Ընթերցանություն",
+                readingInfo: "Կարդա և սովորիր",
+                alphabet: "Այբուբեն",
+                alphabetInfo: "Սովորիր տառերը",
+              },
+              en: {
+                explore: "Explore and Learn",
+                grammar: { hy: "Armenian Grammar", en: "English Grammar", ru: "Russian Grammar" },
+                grammarInfo: "Be sure to check it out",
+                openLessons: "Open lessons",
+                reading: "Reading",
+                readingInfo: "Read and learn",
+                alphabet: "Alphabet",
+                alphabetInfo: "Learn the letters",
+              },
+              ru: {
+                explore: "Исследуй и учись",
+                grammar: { hy: "Армянская грамматика", en: "Английская грамматика", ru: "Русская грамматика" },
+                grammarInfo: "Обязательно посмотри",
+                openLessons: "Открыть уроки",
+                reading: "Чтение",
+                readingInfo: "Читай и учись",
+                alphabet: "Алфавит",
+                alphabetInfo: "Изучай буквы",
+              },
+            } as const;
+            const langCopy = copy[interfaceLang] || copy.en;
+            const grammarTitle = langCopy.grammar[learning] || langCopy.grammar.en;
 
-            {/* Reading Card */}
-            <Link href="/reading" className="w-full">
-              <motion.div
-                whileHover={{ scale: 1.03, y: -3 }}
-                whileTap={{ scale: 0.97 }}
-                className="relative w-full p-1 rounded-3xl bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-400 shadow-[0_8px_30px_rgba(0,100,255,0.3)] cursor-pointer group h-full"
-              >
-                <div className="relative bg-gray-900/95 backdrop-blur-xl rounded-[22px] px-4 py-5 flex flex-col items-center justify-center overflow-hidden h-full text-center">
-                  <motion.div
-                    animate={{ y: [0, -4, 0], rotate: [0, -10, 10, 0] }}
-                    transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-                    className="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-500 to-cyan-300 flex items-center justify-center shadow-[0_0_20px_rgba(0,255,255,0.6)] mb-3"
-                  >
-                    <BookOpen size={24} className="text-white drop-shadow-md" />
-                  </motion.div>
-                  <h3 className="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 to-blue-500 tracking-wide">
-                    Ընթերցանություն
-                  </h3>
-                  <p className="text-[10px] text-gray-400 font-medium mt-1">Կարդա և սովորիր</p>
+            return (
+              <>
+                <div className="flex items-center gap-2 mb-4 px-2">
+                  <Sparkles className="text-amber-500" size={20} />
+                  <h2 className="text-lg font-black text-gray-800 dark:text-white uppercase tracking-wider">{langCopy.explore}</h2>
                 </div>
-              </motion.div>
-            </Link>
 
-            {/* Alphabet Card */}
-            <Link href="/learn/alphabet" className="w-full">
-              <motion.div
-                whileHover={{ scale: 1.03, y: -3 }}
-                whileTap={{ scale: 0.97 }}
-                className="relative w-full p-1 rounded-3xl bg-gradient-to-br from-purple-600 via-fuchsia-500 to-pink-400 shadow-[0_8px_30px_rgba(200,0,255,0.3)] cursor-pointer group h-full"
-              >
-                <div className="relative bg-gray-900/95 backdrop-blur-xl rounded-[22px] px-4 py-5 flex flex-col items-center justify-center overflow-hidden h-full text-center">
-                  <motion.div
-                    animate={{ y: [0, -4, 0], scale: [1, 1.1, 1] }}
-                    transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
-                    className="w-12 h-12 rounded-full bg-gradient-to-tr from-purple-500 to-pink-300 flex items-center justify-center shadow-[0_0_20px_rgba(255,0,255,0.6)] mb-3"
-                  >
-                    <Type size={24} className="text-white drop-shadow-md" />
-                  </motion.div>
-                  <h3 className="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-200 to-purple-500 tracking-wide">
-                    Այբուբեն
-                  </h3>
-                  <p className="text-[10px] text-gray-400 font-medium mt-1">Սովորիր տառերը</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {/* Grammar card: title follows the learning language; all UI copy follows the interface language. */}
+                  <Link href="/grammar" className="w-full">
+                    <motion.div
+                      whileHover={{ scale: 1.03, y: -3 }}
+                      whileTap={{ scale: 0.97 }}
+                      className="group relative h-full w-full rounded-3xl bg-gradient-to-br from-rose-600 to-amber-500 p-1 shadow-[0_8px_30px_rgba(225,29,72,0.22)] transition-shadow hover:shadow-xl"
+                    >
+                      <div className="flex h-full flex-col items-center justify-center rounded-[22px] bg-gray-900/95 px-4 py-5 text-center">
+                        <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-tr from-rose-500 to-amber-300 shadow-[0_0_20px_rgba(255,215,0,0.35)]">
+                          <BookOpen size={24} className="text-white" />
+                        </div>
+                        <h3 className="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-rose-200 to-amber-300">{grammarTitle}</h3>
+                        <p className="mt-1 text-[10px] font-medium text-gray-400">{langCopy.grammarInfo}</p>
+                        <span className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-rose-500 to-amber-400 px-4 py-2 text-xs font-extrabold text-white shadow-md shadow-rose-950/20 transition group-hover:brightness-110">
+                          {langCopy.openLessons}<ChevronRight size={15} aria-hidden="true" />
+                        </span>
+                      </div>
+                    </motion.div>
+                  </Link>
+
+                  {/* Reading card */}
+                  <Link href="/reading" className="w-full">
+                    <motion.div
+                      whileHover={{ scale: 1.03, y: -3 }}
+                      whileTap={{ scale: 0.97 }}
+                      className="relative w-full p-1 rounded-3xl bg-gradient-to-br from-blue-600 via-blue-500 to-cyan-400 shadow-[0_8px_30px_rgba(0,100,255,0.3)] cursor-pointer group h-full"
+                    >
+                      <div className="relative bg-gray-900/95 backdrop-blur-xl rounded-[22px] px-4 py-5 flex flex-col items-center justify-center overflow-hidden h-full text-center">
+                        <motion.div
+                          animate={{ y: [0, -4, 0], rotate: [0, -10, 10, 0] }}
+                          transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+                          className="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-500 to-cyan-300 flex items-center justify-center shadow-[0_0_20px_rgba(0,255,255,0.6)] mb-3"
+                        >
+                          <BookOpen size={24} className="text-white drop-shadow-md" />
+                        </motion.div>
+                        <h3 className="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 to-blue-500 tracking-wide">{langCopy.reading}</h3>
+                        <p className="text-[10px] text-gray-400 font-medium mt-1">{langCopy.readingInfo}</p>
+                      </div>
+                    </motion.div>
+                  </Link>
+
+                  {/* Alphabet card */}
+                  <Link href="/learn/alphabet" className="w-full">
+                    <motion.div
+                      whileHover={{ scale: 1.03, y: -3 }}
+                      whileTap={{ scale: 0.97 }}
+                      className="relative w-full p-1 rounded-3xl bg-gradient-to-br from-purple-600 via-fuchsia-500 to-pink-400 shadow-[0_8px_30px_rgba(200,0,255,0.3)] cursor-pointer group h-full"
+                    >
+                      <div className="relative bg-gray-900/95 backdrop-blur-xl rounded-[22px] px-4 py-5 flex flex-col items-center justify-center overflow-hidden h-full text-center">
+                        <motion.div
+                          animate={{ y: [0, -4, 0], scale: [1, 1.1, 1] }}
+                          transition={{ repeat: Infinity, duration: 3, ease: "easeInOut" }}
+                          className="w-12 h-12 rounded-full bg-gradient-to-tr from-purple-500 to-pink-300 flex items-center justify-center shadow-[0_0_20px_rgba(255,0,255,0.6)] mb-3"
+                        >
+                          <Type size={24} className="text-white drop-shadow-md" />
+                        </motion.div>
+                        <h3 className="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-200 to-purple-500 tracking-wide">{langCopy.alphabet}</h3>
+                        <p className="text-[10px] text-gray-400 font-medium mt-1">{langCopy.alphabetInfo}</p>
+                      </div>
+                    </motion.div>
+                  </Link>
                 </div>
-              </motion.div>
-            </Link>
-          </div>
+              </>
+            );
+          })()}
         </div>
 
         {/* ─── MAIN LEARNING PATH ─── */}

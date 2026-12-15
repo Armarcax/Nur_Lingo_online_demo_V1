@@ -802,56 +802,96 @@ export const UI_STRINGS: Record<LangCode, UIStrings> = {
 // ─── LANGUAGE CONFIG ─────────────────────────────────────────────────
 
 const STORAGE_KEYS = {
-  config: "nur_language_config",
+  // Canonical key shared with onboarding and the pre-hydration boot script.
+  config: "nur_lang_config",
+  // Legacy key retained for users who already have an older installation.
+  legacyConfig: "nur_language_config",
   native: "nur_source_lang",
   learning: "nur_target_lang",
   pair: "nur_lang_pair",
   preference: "nur_language_preference",
 } as const;
 
-/** Normalizes a raw config: validates, guards same-language pairs,
- *  and fills the new explanation/interface/translation fields from native. */
-function normalizeConfig(raw: any): LangConfig | null {
-  if (!raw?.native || !raw?.learning) return null;
-  const native = raw.native as LangCode;
-  const learning = raw.learning as LangCode;
-  if (!LANGS.includes(native) || !LANGS.includes(learning)) return null;
-  if (native === learning) return null; // ✅ guard
+/**
+ * Normalizes and validates a stored language configuration.
+ * The pair is always derived from native + learning so stale or incorrect
+ * `pair` values in localStorage can never override the selected languages.
+ */
+function normalizeConfig(raw: unknown): LangConfig | null {
+  if (!raw || typeof raw !== "object") return null;
+
+  const value = raw as Record<string, unknown>;
+  const native = value.native;
+  const learning = value.learning;
+
+  if (
+    typeof native !== "string" ||
+    typeof learning !== "string" ||
+    !LANGS.includes(native as LangCode) ||
+    !LANGS.includes(learning as LangCode)
+  ) {
+    return null;
+  }
+
+  if (native === learning) return null;
+
+  const nativeLang = native as LangCode;
+  const learningLang = learning as LangCode;
+
   return {
-    native,
-    learning,
-    pair: `${native}-${learning}` as LangPair,
-    interfaceLang: coerceLang(raw.interfaceLang, native),
-    explanationLang: coerceLang(raw.explanationLang, native),
-    translationLang: coerceLang(raw.translationLang, native),
+    native: nativeLang,
+    learning: learningLang,
+    pair: `${nativeLang}-${learningLang}` as LangPair,
+    interfaceLang: coerceLang(value.interfaceLang, nativeLang),
+    explanationLang: coerceLang(value.explanationLang, nativeLang),
+    translationLang: coerceLang(value.translationLang, nativeLang),
   };
 }
 
 export function loadLangConfig(): LangConfig | null {
   if (typeof window === "undefined") return null;
 
+  // 1. Prefer the complete, unified configuration.
+  // A malformed value must not prevent fallback to older storage keys.
   try {
-    const unified = localStorage.getItem(STORAGE_KEYS.config);
+    const unified =
+      localStorage.getItem(STORAGE_KEYS.config) ??
+      localStorage.getItem(STORAGE_KEYS.legacyConfig);
+
     if (unified) {
-      const parsed = JSON.parse(unified);
-      const cfg = normalizeConfig(parsed);
-      if (cfg) return cfg;
+      try {
+        const config = normalizeConfig(JSON.parse(unified));
+        if (config) return config;
+      } catch {
+        // Continue to legacy keys if the unified value is invalid JSON.
+      }
     }
 
-    const source = localStorage.getItem(STORAGE_KEYS.native) as LangCode;
-    const target = localStorage.getItem(STORAGE_KEYS.learning) as LangCode;
-    if (LANGS.includes(source) && LANGS.includes(target) && source !== target) {
-      return normalizeConfig({ native: source, learning: target })!;
+    // 2. Support the older split native/learning keys.
+    const source = localStorage.getItem(STORAGE_KEYS.native);
+    const target = localStorage.getItem(STORAGE_KEYS.learning);
+
+    if (
+      source &&
+      target &&
+      LANGS.includes(source as LangCode) &&
+      LANGS.includes(target as LangCode) &&
+      source !== target
+    ) {
+      return normalizeConfig({ native: source, learning: target });
     }
 
-    const pref = localStorage.getItem(STORAGE_KEYS.preference) as LangCode;
-    if (LANGS.includes(pref)) {
-      const learning: LangCode = pref === "hy" ? "en" : "hy";
-      return normalizeConfig({ native: pref, learning })!;
+    // 3. Last-resort compatibility with the original single-language setting.
+    const preference = localStorage.getItem(STORAGE_KEYS.preference);
+    if (preference && LANGS.includes(preference as LangCode)) {
+      const native = preference as LangCode;
+      const learning: LangCode = native === "hy" ? "en" : "hy";
+      return normalizeConfig({ native, learning });
     }
 
     return null;
   } catch {
+    // localStorage may be unavailable (privacy mode, browser restrictions, etc.).
     return null;
   }
 }
@@ -868,7 +908,10 @@ export function saveLangConfig(config: LangConfig): void {
       console.warn("[i18n] saveLangConfig: invalid config, ignoring");
       return;
     }
-    localStorage.setItem(STORAGE_KEYS.config, JSON.stringify(normalized));
+    const serializedConfig = JSON.stringify(normalized);
+    localStorage.setItem(STORAGE_KEYS.config, serializedConfig);
+    // Keep the previous unified key synchronized during the transition.
+    localStorage.setItem(STORAGE_KEYS.legacyConfig, serializedConfig);
     localStorage.setItem(STORAGE_KEYS.native, normalized.native);
     localStorage.setItem(STORAGE_KEYS.learning, normalized.learning);
     localStorage.setItem(STORAGE_KEYS.pair, normalized.pair);

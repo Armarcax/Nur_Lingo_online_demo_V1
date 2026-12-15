@@ -1,4 +1,13 @@
-export type NativeLang = "hy" | "ru";
+export type LanguageCode = "hy" | "en" | "ru";
+
+/**
+ * Լեզուն, որով ցուցադրվում են բացատրություններն ու player-ի UI-ն։
+ * Պահպանում ենք գործող hy/ru տարբերակները՝ հին տվյալների հետ համատեղելիության համար։
+ */
+export type NativeLang = "hy" | "en" | "ru";
+
+/** Լեզուն, որը սովորում է օգտատերը։ */
+export type TargetLanguage = LanguageCode;
 
 export interface LocalizedText {
   hy?: string;
@@ -73,8 +82,20 @@ export interface GrammarOrderItem {
   feedback?: GrammarFeedback;
 }
 
-export type GrammarItem = GrammarPickItem | GrammarTextItem | GrammarMatchItem | GrammarOrderItem;
-export type GrammarExerciseType = "pick" | "gap" | "write" | "order" | "fix" | "match" | "unsupported";
+export type GrammarItem =
+  | GrammarPickItem
+  | GrammarTextItem
+  | GrammarMatchItem
+  | GrammarOrderItem;
+
+export type GrammarExerciseType =
+  | "pick"
+  | "gap"
+  | "write"
+  | "order"
+  | "fix"
+  | "match"
+  | "unsupported";
 
 export interface GrammarExercise {
   id: string;
@@ -102,8 +123,17 @@ export interface GrammarReviewCard {
 export interface GrammarUnit {
   id: string;
   bookId?: string;
-  targetLanguage: "en";
+
+  /** Սովորեցվող լեզուն՝ հայերեն, անգլերեն կամ ռուսերեն։ */
+  targetLanguage: TargetLanguage;
+
+  /**
+   * Տվյալ դասի համար հասանելի ուսուցման ուղղությունները։
+   * Պահում ենք string[]՝ գործող JSON տվյալների համատեղելիությունը չխախտելու համար։
+   * Օրինակ՝ "en-hy", "en-ru", "hy-ru"։
+   */
   supportedDirections: string[];
+
   cefr?: string | null;
   level?: LocalizedText;
   sectionId?: string;

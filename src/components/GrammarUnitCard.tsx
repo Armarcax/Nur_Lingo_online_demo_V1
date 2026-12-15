@@ -1,4 +1,3 @@
-
 "use client";
 
 import { motion } from "framer-motion";
@@ -9,16 +8,25 @@ import { loadMastery } from "@/lib/adaptive/mastery";
 
 const copy = {
   hy: {
-    label: "Անգլերենի քերականություն",
+    label: "Քերականություն",
     cards: "ուսուցողական քարտ",
     start: "Բացել դասը",
     due: "Կրկնիր այս դասը",
+    unit: "Միավոր",
+  },
+  en: {
+    label: "Grammar",
+    cards: "learning cards",
+    start: "Open lesson",
+    due: "Review this lesson",
+    unit: "Unit",
   },
   ru: {
-    label: "Грамматика английского",
+    label: "Грамматика",
     cards: "учебных карточек",
     start: "Открыть урок",
     due: "Пора повторить урок",
+    unit: "Раздел",
   },
 } satisfies Record<NativeLang, Record<string, string>>;
 
@@ -32,16 +40,24 @@ export function GrammarUnitCard({
   onClick: () => void;
 }) {
   const [reviewDue, setReviewDue] = useState(false);
-  const title = unit.title[nativeLang] || unit.title.hy || unit.title.ru || "";
+
+  const title =
+    unit.title[nativeLang] ||
+    unit.title.en ||
+    unit.title.hy ||
+    unit.title.ru ||
+    "";
+
   const labels = copy[nativeLang];
 
   useEffect(() => {
     try {
       const entry = loadMastery()[`grammar:${unit.id}`];
+
       setReviewDue(
         !!entry &&
-        entry.level < 5 &&
-        entry.nextReviewDate <= Date.now()
+          entry.level < 5 &&
+          entry.nextReviewDate <= Date.now()
       );
     } catch {
       setReviewDue(false);
@@ -75,9 +91,7 @@ export function GrammarUnitCard({
 
       <div className="relative mt-7 flex-1">
         <p className="mb-2 text-xs font-semibold text-gray-500 dark:text-gray-400">
-          {nativeLang === "hy"
-            ? `Միավոր ${unit.unitNumber}`
-            : `Раздел ${unit.unitNumber}`}
+          {labels.unit} {unit.unitNumber}
         </p>
 
         <h3 className="text-xl font-extrabold leading-snug text-gray-900 dark:text-white">
@@ -91,7 +105,6 @@ export function GrammarUnitCard({
         )}
       </div>
 
-      {/* Ուսուցողական քարտերի քանակը */}
       <div className="relative mt-5 flex items-end justify-between gap-3 border-t border-rose-100 pt-4 dark:border-white/10">
         <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-gray-600 dark:text-gray-300">
           <span className="inline-flex items-center gap-1.5">

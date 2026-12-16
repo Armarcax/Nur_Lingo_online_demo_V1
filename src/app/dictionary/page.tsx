@@ -23,6 +23,7 @@ import {
   Grid3x3,
   FilterX,
   Clock,
+  Volume2,
 } from "lucide-react";
 import Nuri, { NuriSpeech, type NuriMood } from "@/components/Nuri";
 import ThemeToggle from "@/components/ThemeToggle";

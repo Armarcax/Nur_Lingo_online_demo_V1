@@ -96,7 +96,7 @@ const LANG_BY_CODE: Record<LangCode, (typeof LANGUAGE_OPTIONS)[number]> =
 const MODULES: ModuleCard[] = [
   {
     id: "languages",
-    href: "/world",
+    href: "/worlds",
     icon: Globe,
     titleKey: "onboarding_path_languages",
     descKey: "onboarding_path_languages_desc",

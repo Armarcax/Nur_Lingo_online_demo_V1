@@ -1,4 +1,3 @@
-
 // src/components/SnakePath.tsx
 "use client";
 
@@ -234,8 +233,8 @@ export function SnakePath({
               top: nodeY(index),
             }}
           >
-            {/* Nuri appears when an available lesson node is hovered or focused. */}
-            {unlocked && (
+            {/* Nuri appears on available, unfinished lesson nodes when hovered or focused. */}
+            {unlocked && !done && (
               <div className="pointer-events-none absolute -left-14 -top-8 z-20 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
                 <img
                   src="/images/nuri/nuri-wink.png"

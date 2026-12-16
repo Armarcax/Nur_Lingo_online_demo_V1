@@ -733,18 +733,15 @@ function VisualLessonsContent() {
   }
 
   const isDetailView = !!selectedGrammarUnit;
-
-    return (
-      <div className="min-h-screen bg-transparent dark:bg-transparent text-gray-900 dark:text-white pb-20">
-
-        {/* Grammar page mascot - Nurrik */}
-        <div className="pointer-events-none fixed right-2 top-36 z-30 sm:right-6">
-          <img
-            src="/images/nuri/nuri_grammar.png"
-            alt=""
-            aria-hidden="true"
-            className="h-16 w-16 object-contain animate-float sm:h-20 sm:w-20"
-          />
+  return (
+    <div className="min-h-screen bg-transparent dark:bg-transparent text-gray-900 dark:text-white pb-20">
+      {/* Grammar page mascot */}
+      <div className="pointer-events-none fixed right-2 top-24 z-30 sm:right-6">
+        <img
+          src="/images/nuri/nuri_grammar.png"
+          alt=""
+          aria-hidden="true"
+          className="h-16 w-16 object-contain animate-float sm:h-20 sm:w-20"/>
       </div>
 
       <header className="sticky top-0 z-40 bg-white/60 dark:bg-gray-900/70 backdrop-blur-xl border-b border-white/20 dark:border-white/5 shadow-sm">

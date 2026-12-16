@@ -1354,7 +1354,6 @@ function ExerciseCard({
           <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
             {stage}
           </span>
-
           {/* Nuri thinking mascot */}
           <img
             src="/images/nuri/nuri-thinking.png"

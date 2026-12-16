@@ -4,7 +4,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Volume2,
   BookOpen,
   Clock,
   ChevronLeft,
@@ -266,6 +265,16 @@ export default function ReadingPage() {
           />
         }
       >
+        {/* Reading page mascot - Nurrik */}
+        <div className="pointer-events-none fixed right-2 top-32 z-30 sm:right-6">
+          <img
+            src="/images/nuri/nuri_reading.png"
+            alt=""
+            aria-hidden="true"
+            className="h-16 w-16 object-contain animate-float sm:h-20 sm:w-20"
+          />
+        </div>
+
         {/* ─── LEVEL FILTER ROW ─── */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 mb-4 scrollbar-hide">
           {levelFilters.map((lvl) => {
@@ -405,6 +414,16 @@ export default function ReadingPage() {
         />
       }
     >
+      {/* Reading page mascot - Nurrik */}
+      <div className="pointer-events-none fixed right-2 top-32 z-30 sm:right-6">
+        <img
+          src="/images/nuri/nuri_reading.png"
+          alt=""
+          aria-hidden="true"
+          className="h-16 w-16 object-contain animate-float sm:h-20 sm:w-20"
+        />
+      </div>
+
       {/* ─── TOOLS ROW ─── */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6 bg-white/60 dark:bg-gray-800/60 backdrop-blur-sm p-3 rounded-2xl border border-white/20 dark:border-white/5">
         <button
@@ -417,7 +436,12 @@ export default function ReadingPage() {
               : "bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50"
           }`}
         >
-          <Volume2 size={18} />
+          <img
+            src="/images/nuri/nuri_headphones_play.png"
+            alt=""
+            aria-hidden="true"
+            className="h-9 w-9 object-contain"
+          />
           {isPlaying ? t_ui("stop") : t_ui("listen")}
         </button>
         <button
@@ -523,7 +547,12 @@ export default function ReadingPage() {
                   disabled={!targetWord}
                   className="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors"
                 >
-                  <Volume2 size={16} />
+                  <img
+                    src="/images/nuri/nuri_headphones_play.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="h-9 w-9 object-contain"
+                  />
                 </button>
               </div>
             );

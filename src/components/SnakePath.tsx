@@ -234,6 +234,18 @@ export function SnakePath({
               top: nodeY(index),
             }}
           >
+            {/* Nuri appears when an available lesson node is hovered or focused. */}
+            {unlocked && (
+              <div className="pointer-events-none absolute -left-14 -top-8 z-20 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                <img
+                  src="/images/nuri/nuri-wink.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-14 w-14 animate-bounce object-contain"
+                />
+              </div>
+            )}
+
             {/* Achievement stars */}
             {done && (
               <div className="absolute -top-2 -right-2 flex gap-0.5 z-10">

@@ -1,0 +1,1859 @@
+[
+  {
+    "url": "http://localhost:3002",
+    "device": "mobile-small",
+    "viewport": "320x640",
+    "status": 200,
+    "layout": {
+      "title": "NUR Lingo — Հայկական AI Լեզվի Հարթակ",
+      "viewportWidth": 320,
+      "documentWidth": 320,
+      "bodyWidth": 320,
+      "horizontalOverflow": false,
+      "overflowingElements": [
+        {
+          "tag": "DIV",
+          "class": "blob blob-1",
+          "text": "",
+          "width": 414,
+          "left": -29,
+          "right": 385
+        },
+        {
+          "tag": "DIV",
+          "class": "blob blob-2",
+          "text": "",
+          "width": 550,
+          "left": -143,
+          "right": 407
+        },
+        {
+          "tag": "DIV",
+          "class": "blob blob-3",
+          "text": "",
+          "width": 336,
+          "left": 130,
+          "right": 466
+        },
+        {
+          "tag": "DIV",
+          "class": "absolute top-20 left-10 w-72 h-72 bg-red-500/5 rounded-full blur-3xl animate-pulse",
+          "text": "",
+          "width": 288,
+          "left": 40,
+          "right": 328
+        },
+        {
+          "tag": "DIV",
+          "class": "absolute bottom-20 right-10 w-96 h-96 bg-orange-500/5 rounded-full blur-3xl animate-pulse delay-1000",
+          "text": "",
+          "width": 384,
+          "left": -104,
+          "right": 280
+        }
+      ],
+      "smallInteractiveElements": []
+    },
+    "errors": [],
+    "httpErrors": [],
+    "failedRequests": [
+      {
+        "url": "http://localhost:3002/images/pomegranate_fruit_light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/horizontal_vertical_dark.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leaf_fall_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leather1_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leather1_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leather_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leather_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/led_flower_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/led_flower_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon1_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon1_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon2_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon2_light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/love_life_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/love_life_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/me_we_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/me_we_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/miky_miny_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/miky_miny_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/mood_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/mood_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/multcar_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/multcar_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/music_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/music_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/ninja_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/ninja_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/old_new_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/old_new_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/predator_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/predator_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rabbit_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rabbit_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rainy_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rainy_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rr_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rr_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/shine_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/shine_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sky_earth_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sky_earth_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/spider_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/spider_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/stone_leaf_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/stone_leaf_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sword_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sword_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tomato_cucumber_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tomato_cucumber_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tree_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tree_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/vini_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/vini_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/wise_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/wise_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/world_ballons_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/world_ballons_light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/you_can_dark.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/you_can_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/pomegranate-dark.jpg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/pomegranate-light.jpg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Aeroplane-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Aeroplane-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/orange-black-torn-paper-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/beige-brown-paper-light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/black-water-paper-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/green-white-paper-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/blue-red-paper-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/pink-skyblue-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Brown-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/LightGray-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/can-cant-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/can-cant-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/DeepRed-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/DustyPink-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/DeepTeal-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/LimeGreen-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dialog-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dialog-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dictionary-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dictionary-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/firing-pistol-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/silenced-pistol-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/im-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Just-do-it-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/onboarding?_rsc=wpzb5",
+        "error": "net::ERR_ABORTED",
+        "type": "fetch"
+      }
+    ]
+  },
+  {
+    "url": "http://localhost:3002",
+    "device": "mobile",
+    "viewport": "375x812",
+    "status": 200,
+    "layout": {
+      "title": "NUR Lingo — Հայկական AI Լեզվի Հարթակ",
+      "viewportWidth": 375,
+      "documentWidth": 375,
+      "bodyWidth": 375,
+      "horizontalOverflow": false,
+      "overflowingElements": [
+        {
+          "tag": "DIV",
+          "class": "blob blob-1",
+          "text": "",
+          "width": 414,
+          "left": -34,
+          "right": 380
+        },
+        {
+          "tag": "DIV",
+          "class": "blob blob-2",
+          "text": "",
+          "width": 550,
+          "left": -82,
+          "right": 467
+        },
+        {
+          "tag": "DIV",
+          "class": "blob blob-3",
+          "text": "",
+          "width": 335,
+          "left": 152,
+          "right": 487
+        },
+        {
+          "tag": "DIV",
+          "class": "absolute bottom-20 right-10 w-96 h-96 bg-orange-500/5 rounded-full blur-3xl animate-pulse delay-1000",
+          "text": "",
+          "width": 384,
+          "left": -49,
+          "right": 335
+        }
+      ],
+      "smallInteractiveElements": []
+    },
+    "errors": [],
+    "httpErrors": [],
+    "failedRequests": [
+      {
+        "url": "http://localhost:3002/images/pomegranate_fruit_light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/horizontal_vertical_dark.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leaf_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leaf_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leaf_fall_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leaf_fall_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leather1_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leather1_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leather_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leather_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/led_flower_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/led_flower_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon1_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon1_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon2_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon2_light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/love_life_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/love_life_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/me_we_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/me_we_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/miky_miny_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/miky_miny_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/mood_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/mood_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/multcar_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/multcar_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/music_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/music_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/ninja_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/ninja_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/old_new_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/old_new_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/predator_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/predator_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rabbit_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rabbit_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rainy_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rainy_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rr_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rr_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/shine_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/shine_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sky_earth_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sky_earth_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/spider_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/spider_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/stone_leaf_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/stone_leaf_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sword_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sword_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tomato_cucumber_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tomato_cucumber_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tree_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tree_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/vini_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/vini_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/wise_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/wise_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/world_ballons_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/world_ballons_light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/you_can_dark.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/you_can_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/pomegranate-dark.jpg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/pomegranate-light.jpg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Aeroplane-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Aeroplane-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/orange-black-torn-paper-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/beige-brown-paper-light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/black-water-paper-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/green-white-paper-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/blue-red-paper-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/pink-skyblue-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Brown-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/LightGray-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/can-cant-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/can-cant-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/DeepRed-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/DustyPink-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/DeepTeal-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/LimeGreen-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dialog-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dialog-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dictionary-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dictionary-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/firing-pistol-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/silenced-pistol-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/im-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Just-do-it-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/onboarding?_rsc=wpzb5",
+        "error": "net::ERR_ABORTED",
+        "type": "fetch"
+      }
+    ]
+  },
+  {
+    "url": "http://localhost:3002",
+    "device": "mobile-large",
+    "viewport": "430x932",
+    "status": 200,
+    "layout": {
+      "title": "NUR Lingo — Հայկական AI Լեզվի Հարթակ",
+      "viewportWidth": 430,
+      "documentWidth": 430,
+      "bodyWidth": 430,
+      "horizontalOverflow": false,
+      "overflowingElements": [
+        {
+          "tag": "DIV",
+          "class": "blob blob-1",
+          "text": "",
+          "width": 414,
+          "left": -39,
+          "right": 375
+        },
+        {
+          "tag": "DIV",
+          "class": "blob blob-2",
+          "text": "",
+          "width": 550,
+          "left": -22,
+          "right": 528
+        },
+        {
+          "tag": "DIV",
+          "class": "blob blob-3",
+          "text": "",
+          "width": 336,
+          "left": 174,
+          "right": 509
+        }
+      ],
+      "smallInteractiveElements": []
+    },
+    "errors": [],
+    "httpErrors": [],
+    "failedRequests": [
+      {
+        "url": "http://localhost:3002/images/horizontal_vertical_dark.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leather1_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leather1_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leather_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/leather_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/led_flower_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/led_flower_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon1_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon1_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon2_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon2_light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/lemon_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/love_life_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/love_life_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/me_we_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/me_we_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/miky_miny_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/miky_miny_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/mood_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/mood_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/multcar_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/multcar_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/music_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/music_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/ninja_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/ninja_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/old_new_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/old_new_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/predator_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/predator_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rabbit_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rabbit_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rainy_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rainy_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rr_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rr_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/shine_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/shine_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sky_earth_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sky_earth_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/spider_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/spider_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/stone_leaf_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/stone_leaf_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sword_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sword_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tomato_cucumber_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tomato_cucumber_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tree_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tree_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/vini_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/vini_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/wise_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/wise_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/world_ballons_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/world_ballons_light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/you_can_dark.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/you_can_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/pomegranate-dark.jpg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/pomegranate-light.jpg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Aeroplane-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Aeroplane-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/orange-black-torn-paper-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/beige-brown-paper-light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/black-water-paper-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/green-white-paper-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/blue-red-paper-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/pink-skyblue-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Brown-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/LightGray-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/can-cant-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/can-cant-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/DeepRed-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/DustyPink-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/DeepTeal-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/LimeGreen-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dialog-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dialog-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dictionary-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dictionary-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/firing-pistol-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/silenced-pistol-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/im-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Just-do-it-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/onboarding?_rsc=wpzb5",
+        "error": "net::ERR_ABORTED",
+        "type": "fetch"
+      }
+    ]
+  },
+  {
+    "url": "http://localhost:3002",
+    "device": "tablet",
+    "viewport": "768x1024",
+    "status": 200,
+    "layout": {
+      "title": "NUR Lingo — Հայկական AI Լեզվի Հարթակ",
+      "viewportWidth": 768,
+      "documentWidth": 768,
+      "bodyWidth": 768,
+      "horizontalOverflow": false,
+      "overflowingElements": [
+        {
+          "tag": "DIV",
+          "class": "blob blob-1",
+          "text": "",
+          "width": 414,
+          "left": -73,
+          "right": 340
+        },
+        {
+          "tag": "DIV",
+          "class": "blob blob-2",
+          "text": "",
+          "width": 550,
+          "left": 350,
+          "right": 900
+        }
+      ],
+      "smallInteractiveElements": []
+    },
+    "errors": [],
+    "httpErrors": [],
+    "failedRequests": [
+      {
+        "url": "http://localhost:3002/images/lemon2_light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/mood_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/mood_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/multcar_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/multcar_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/music_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/music_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/ninja_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/ninja_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/old_new_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/old_new_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/predator_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/predator_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rabbit_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rabbit_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rainy_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rainy_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rr_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/rr_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/shine_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/shine_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sky_earth_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sky_earth_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/spider_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/spider_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/stone_leaf_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/stone_leaf_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sword_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/sword_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tomato_cucumber_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tomato_cucumber_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tree_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/tree_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/vini_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/vini_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/wise_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/wise_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/world_ballons_dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/world_ballons_light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/you_can_dark.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/you_can_light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/pomegranate-dark.jpg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/pomegranate-light.jpg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Aeroplane-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Aeroplane-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/orange-black-torn-paper-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/beige-brown-paper-light.png",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/black-water-paper-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/green-white-paper-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/blue-red-paper-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/pink-skyblue-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Brown-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/LightGray-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/can-cant-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/can-cant-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/DeepRed-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/DustyPink-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/DeepTeal-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/LimeGreen-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dialog-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dialog-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dictionary-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Dictionary-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/firing-pistol-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/silenced-pistol-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/im-dark.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/images/Just-do-it-light.jpeg",
+        "error": "net::ERR_ABORTED",
+        "type": "image"
+      },
+      {
+        "url": "http://localhost:3002/onboarding?_rsc=wpzb5",
+        "error": "net::ERR_ABORTED",
+        "type": "fetch"
+      }
+    ]
+  }
+]

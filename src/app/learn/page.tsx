@@ -433,7 +433,12 @@ function MatchPairsInput({ leftItems, rightItems, matched, onMatch, onUnmatch, d
             disabled={disabled}
           >
             <span className="text-gray-900 dark:text-white">{left}</span>
-            <Volume2 size={16} className="text-gray-400" />
+            <img
+              src="/images/nuri/nuri_headphones_play.png"
+              alt=""
+              aria-hidden="true"
+              className="h-9 w-9 object-contain"
+            />
           </button>
         ))}
       </div>
@@ -450,7 +455,12 @@ function MatchPairsInput({ leftItems, rightItems, matched, onMatch, onUnmatch, d
             disabled={disabled || isRightMatched(right)}
           >
             <span className="text-gray-900 dark:text-white">{right}</span>
-            <Volume2 size={16} className="text-gray-400" />
+            <img
+              src="/images/nuri/nuri_headphones_play.png"
+              alt=""
+              aria-hidden="true"
+              className="h-9 w-9 object-contain"
+            />
           </button>
         ))}
       </div>
@@ -494,7 +504,12 @@ function ListeningInput({ ttsText, ttsLang, promptText, value, onChange, disable
       >
         {isSpeaking ? (<><Loader2 size={18} className="animate-spin" />{t("page_playing")}</>)
         : disabled ? (<span>{t("page_please_wait")}</span>)
-        : (<><Volume2 size={18} />{t("page_listen_to_pronunciation")}</>)}
+        : (<><img
+                src="/images/nuri/nuri_headphones_play.png"
+                alt=""
+                aria-hidden="true"
+                className="h-9 w-9 object-contain"
+              /></>)}
       </button>
       <textarea
         value={value}
@@ -523,7 +538,12 @@ function FreeTextInput({ value, onChange, disabled, placeholder, onSpeak, textTo
             onClick={() => onSpeak(textToSpeak, "hy")}
             className="absolute bottom-3 right-3 p-2 rounded-xl bg-white/20 dark:bg-gray-700 hover:bg-white/30 dark:hover:bg-gray-600 transition-colors text-gray-600 dark:text-gray-300"
           >
-            <Volume2 size={18} />
+            <img
+              src="/images/nuri/nuri_headphones_play.png"
+              alt=""
+              aria-hidden="true"
+              className="h-9 w-9 object-contain"
+            />
           </button>
         )}
       </div>
@@ -801,16 +821,38 @@ function LearnInner() {
   );
 
   useEffect(() => {
+  // Professional mode-ում ձայնը չի միանում մինչև բառերի ուսուցման փուլի ավարտը։
+  // Amateur mode-ում նախկին ավտոմատ նվագարկումը պահպանվում է։
     if (!audioEnabled || !current || !isAudioReady) return;
-    
-    let promptText = current.prompt?.[native] || current.prompt?.en || "";
+    if (isProfessional && studyMode !== "practice") return;
+
+    const promptText = current.prompt?.[native] || current.prompt?.en || "";
     if (!promptText) return;
-    if (autoPlayTimeoutRef.current) clearTimeout(autoPlayTimeoutRef.current);
+
+    if (autoPlayTimeoutRef.current) {
+      clearTimeout(autoPlayTimeoutRef.current);
+    }
+
     autoPlayTimeoutRef.current = setTimeout(() => {
-      playAudioWithFallback(promptText, native, "prompt").catch(() => setEx((prev) => ({ ...prev, showListenButton: true })));
+      playAudioWithFallback(promptText, native, "prompt").catch(() => {
+        setEx((prev) => ({ ...prev, showListenButton: true }));
+      });
     }, 50);
-    return () => { if (autoPlayTimeoutRef.current) clearTimeout(autoPlayTimeoutRef.current); };
-  }, [current, native, isAudioReady, playAudioWithFallback, audioEnabled]);
+
+    return () => {
+      if (autoPlayTimeoutRef.current) {
+        clearTimeout(autoPlayTimeoutRef.current);
+      }
+    };
+  }, [
+    current,
+    native,
+    isAudioReady,
+    playAudioWithFallback,
+    audioEnabled,
+    isProfessional,
+    studyMode,
+  ]);
 
   useEffect(() => {
     if (!current) return;
@@ -1520,7 +1562,12 @@ function LearnInner() {
               onClick={() => handleSpeak(targetWord, learningLang, "answer")}
               className="p-3 rounded-full bg-blue-500/10 text-blue-500 hover:bg-blue-500/20 transition-all mb-6"
             >
-              <Volume2 size={24} />
+              <img
+                src="/images/nuri/nuri_headphones_play.png"
+                alt=""
+                aria-hidden="true"
+                className="h-9 w-9 object-contain"
+              />
             </button>
             <div className="w-full h-px bg-gray-200 dark:bg-gray-700 mb-6" />
             <h3 className="text-3xl font-bold text-gray-800 dark:text-gray-200 mb-2">{nativeWord}</h3>
@@ -1673,7 +1720,12 @@ function LearnInner() {
                 className="p-2 rounded-xl bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 transition-colors"
                 title={t("page_listen")}
               >
-                <Volume2 size={18} />
+                <img
+                  src="/images/nuri/nuri_headphones_play.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-9 w-9 object-contain"
+                />
               </button>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/40 dark:bg-white/10 text-gray-500 dark:text-gray-400">{ex.index + 1}/{lesson.exercises?.length}</span>
             </div>

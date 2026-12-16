@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   ChevronRight,
   RotateCcw,
-  Volume2,
   X,
 } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -250,7 +249,12 @@ function SpokenText({
           title={copy.playAudio}
           aria-label={copy.playAudio}
         >
-          <Volume2 size={16} />
+          <img
+            src="/images/nuri/nuri_headphones_play.png"
+            alt=""
+            aria-hidden="true"
+            className="h-9 w-9 object-contain"
+          />
         </button>
       )}
     </div>
@@ -831,6 +835,14 @@ function LearningView({
             <BookOpen size={13} />
             {copy.unit} {unit.unitNumber}
           </span>
+
+          {/* Nuri learning mascot */}
+          <img
+            src="/images/nuri/nuri-learning.png"
+            alt=""
+            aria-hidden="true"
+            className="h-16 w-16 shrink-0 object-contain sm:h-20 sm:w-20"
+          />
         </div>
 
         <h1 className="mt-4 text-2xl font-black text-gray-900 dark:text-white sm:text-3xl">
@@ -980,7 +992,12 @@ function LearningView({
                     aria-label={copy.playAudio}
                     title={copy.playAudio}
                   >
-                    <Volume2 size={15} />
+                    <img
+                      src="/images/nuri/nuri_headphones_play.png"
+                      alt=""
+                      aria-hidden="true"
+                      className="h-9 w-9 object-contain"
+                    />
                   </button>
                 </div>
 
@@ -1337,8 +1354,15 @@ function ExerciseCard({
           <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
             {stage}
           </span>
-        </div>
 
+          {/* Nuri thinking mascot */}
+          <img
+            src="/images/nuri/nuri-thinking.png"
+            alt=""
+            aria-hidden="true"
+            className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16"
+          />
+        </div>
         <div className="flex items-center gap-3">
           <span className="text-xs font-semibold text-gray-400">
             {exercise.items.length} {copy.task}

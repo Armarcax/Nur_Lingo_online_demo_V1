@@ -68,6 +68,17 @@ function strings(value: unknown): string[] {
 }
 
 /**
+ * Returns the first non-empty value.
+ */
+function firstValue(...values: unknown[]): unknown {
+  return values.find((value) => {
+    if (value === undefined || value === null) return false;
+    if (typeof value === "string") return value.trim().length > 0;
+    return true;
+  });
+}
+
+/**
  * Normalizes multilingual text.
  */
 function localized(value: unknown): LocalizedText {
@@ -81,6 +92,17 @@ function localized(value: unknown): LocalizedText {
 
   const raw = object(value);
 
+  return {
+    ...(typeof raw.hy === "string" ? { hy: raw.hy } : {}),
+    ...(typeof raw.ru === "string" ? { ru: raw.ru } : {}),
+    ...(typeof raw.en === "string" ? { en: raw.en } : {}),
+  };
+}
+
+/**
+ * Reads multilingual text stored directly in ru/hy/en fields.
+ */
+function localizedFields(raw: DataObject): LocalizedText {
   return {
     ...(typeof raw.hy === "string" ? { hy: raw.hy } : {}),
     ...(typeof raw.ru === "string" ? { ru: raw.ru } : {}),
@@ -110,10 +132,49 @@ function promptText(value: unknown): string | LocalizedText {
 }
 
 /**
+ * Maps a multilingual array into individual localized objectives.
+ *
+ * Supports:
+ * ["Objective 1", "Objective 2"]
+ *
+ * and:
+ * {
+ *   ru: ["Цель 1", "Цель 2"],
+ *   hy: ["Նպատակ 1", "Նպատակ 2"],
+ *   en: ["Objective 1", "Objective 2"]
+ * }
+ */
+function mapObjectives(value: unknown): LocalizedText[] {
+  if (Array.isArray(value)) {
+    return value.map(localized);
+  }
+
+  const raw = object(value);
+
+  const ru = strings(raw.ru);
+  const hy = strings(raw.hy);
+  const en = strings(raw.en);
+
+  const count = Math.max(ru.length, hy.length, en.length);
+
+  return Array.from({ length: count }, (_, index) => ({
+    ...(hy[index] ? { hy: hy[index] } : {}),
+    ...(ru[index] ? { ru: ru[index] } : {}),
+    ...(en[index] ? { en: en[index] } : {}),
+  }));
+}
+
+/**
  * Maps exercise feedback.
  */
 function feedback(value: unknown): GrammarFeedback | undefined {
   if (!value || typeof value !== "object") {
+    if (typeof value === "string") {
+      return {
+        correct: localized(value),
+      };
+    }
+
     return undefined;
   }
 
@@ -161,6 +222,33 @@ function feedback(value: unknown): GrammarFeedback | undefined {
 }
 
 /**
+ * Finds the index of a correct answer inside options.
+ */
+function findCorrectIndex(
+  answer: unknown,
+  options: string[]
+): number {
+  if (typeof answer === "number") {
+    return Number.isInteger(answer) &&
+      answer >= 0 &&
+      answer < options.length
+      ? answer
+      : -1;
+  }
+
+  if (typeof answer !== "string") {
+    return -1;
+  }
+
+  const normalizedAnswer = answer.trim().toLowerCase();
+
+  return options.findIndex(
+    (option) =>
+      option.trim().toLowerCase() === normalizedAnswer
+  );
+}
+
+/**
  * Maps an individual exercise item.
  */
 function mapItem(
@@ -171,7 +259,20 @@ function mapItem(
   const raw = object(value);
 
   const id = text(raw.id, `item-${index + 1}`);
-  const itemFeedback = feedback(raw.feedback);
+
+  const itemFeedback = feedback(
+    firstValue(raw.feedback, raw.explanation)
+  );
+
+  const prompt = promptText(
+    firstValue(
+      raw.stem,
+      raw.prompt,
+      raw.question,
+      raw.s,
+      raw.p
+    )
+  );
 
   if (type === "pick") {
     const options = strings(
@@ -183,7 +284,7 @@ function mapItem(
         ? raw.correctIndex
         : typeof raw.a === "number"
           ? raw.a
-          : -1;
+          : findCorrectIndex(raw.answer, options);
 
     if (
       !options.length ||
@@ -195,9 +296,7 @@ function mapItem(
 
     const item: GrammarPickItem = {
       id,
-      prompt: promptText(
-        raw.stem ?? raw.prompt ?? raw.s
-      ),
+      prompt,
       options,
       correctIndex,
       feedback: itemFeedback,
@@ -215,12 +314,7 @@ function mapItem(
 
     const item: GrammarMatchItem = {
       id,
-      prompt: promptText(
-        raw.prompt ??
-        raw.question ??
-        raw.stem ??
-        raw.s
-      ),
+      prompt,
       answer,
       feedback: itemFeedback,
     };
@@ -248,7 +342,7 @@ function mapItem(
 
   if (["gap", "write", "fix"].includes(type)) {
     const accepted = strings(
-      raw.accepted ?? raw.a
+      raw.accepted ?? raw.a ?? raw.answer
     );
 
     if (!accepted.length) {
@@ -257,12 +351,7 @@ function mapItem(
 
     const item: GrammarTextItem = {
       id,
-      prompt: promptText(
-        raw.stem ??
-        raw.prompt ??
-        raw.s ??
-        raw.p
-      ),
+      prompt,
       accepted,
       exact:
         typeof raw.exact === "boolean"
@@ -279,13 +368,16 @@ function mapItem(
 
 /**
  * Maps an exercise.
+ *
+ * Supports both modern items[] and legacy question/options/answer formats.
  */
 function mapExercise(
   value: unknown,
   index: number
 ): GrammarExercise | null {
   const raw = object(value);
-  const rawType = text(raw.type);
+
+  const rawType = text(raw.type).toLowerCase();
 
   const supported = [
     "pick",
@@ -296,9 +388,46 @@ function mapExercise(
     "match",
   ].includes(rawType);
 
-  const itemsRaw = Array.isArray(raw.items)
+  let itemsRaw = Array.isArray(raw.items)
     ? raw.items
     : [];
+
+  /**
+   * Legacy format:
+   *
+   * {
+   *   type: "pick",
+   *   question: "...",
+   *   options: ["A", "B"],
+   *   answer: "A"
+   * }
+   *
+   * Convert the exercise itself into one item.
+   */
+  if (
+    itemsRaw.length === 0 &&
+    supported &&
+    (
+      raw.question !== undefined ||
+      raw.prompt !== undefined ||
+      raw.options !== undefined
+    )
+  ) {
+    itemsRaw = [
+      {
+        id: `${text(raw.id, `task-${index + 1}`)}-item-1`,
+        question: firstValue(raw.question, raw.prompt),
+        prompt: raw.prompt,
+        options: raw.options,
+        answer: raw.answer,
+        correctIndex: raw.correctIndex,
+        accepted: raw.accepted,
+        words: raw.words,
+        feedback: firstValue(raw.feedback, raw.explanation),
+        exact: raw.exact,
+      },
+    ];
+  }
 
   const items = itemsRaw
     .map((item, itemIndex) =>
@@ -337,7 +466,11 @@ function mapExercise(
     exact: raw.exact === true,
 
     instruction: localized(
-      raw.instructions ?? raw.instruction
+      firstValue(
+        raw.instructions,
+        raw.instruction,
+        raw.question
+      )
     ),
 
     example: text(raw.example),
@@ -357,9 +490,11 @@ function mapExercise(
 /**
  * Maps a grammar unit.
  *
- * Supports both:
- * - unitNumber (English and Russian)
- * - lessonNumber (Armenian)
+ * Supports:
+ * - unitNumber / lessonNumber
+ * - explanation / description
+ * - learningObjectives / objectives
+ * - cefr / cefrLevel
  */
 function mapUnit(
   value: unknown,
@@ -367,7 +502,6 @@ function mapUnit(
 ): GrammarUnit | null {
   const raw = object(value);
 
-  // FIX: support both unitNumber and lessonNumber.
   const unitNumber =
     typeof raw.unitNumber === "number"
       ? raw.unitNumber
@@ -384,6 +518,12 @@ function mapUnit(
 
   /**
    * Cards
+   *
+   * Modern:
+   * title / body / kind
+   *
+   * Legacy:
+   * front / back / type
    */
   const cards = (
     Array.isArray(raw.cards) ? raw.cards : []
@@ -399,7 +539,7 @@ function mapUnit(
         id: card.id,
 
         kind: text(
-          card.kind ?? card.type,
+          firstValue(card.kind, card.type),
           "rule"
         ),
 
@@ -408,9 +548,13 @@ function mapUnit(
             ? card.order
             : index + 1,
 
-        title: localized(card.title),
+        title: localized(
+          firstValue(card.title, card.front)
+        ),
 
-        body: localized(card.body),
+        body: localized(
+          firstValue(card.body, card.back)
+        ),
 
         formula:
           text(card.formula) || undefined,
@@ -431,11 +575,22 @@ function mapUnit(
 
   /**
    * Rules
+   *
+   * Supports:
+   * statement
+   * title + explanation
+   * title + ru/hy/en
    */
   const rules = (
     Array.isArray(raw.rules) ? raw.rules : []
   ).map((entry, index): GrammarRule => {
     const rule = object(entry);
+
+    const statement = firstValue(
+      rule.statement,
+      rule.explanation,
+      localizedFields(rule)
+    );
 
     return {
       id: text(rule.id, `rule-${index + 1}`),
@@ -443,7 +598,7 @@ function mapUnit(
       formula:
         text(rule.formula) || undefined,
 
-      statement: localized(rule.statement),
+      statement: localized(statement),
 
       targetText:
         text(rule.targetText) || undefined,
@@ -452,11 +607,41 @@ function mapUnit(
 
   /**
    * Examples
+   *
+   * Supports:
+   * targetText + translation
+   * ru + hy + en
    */
   const examples = (
     Array.isArray(raw.examples) ? raw.examples : []
   ).map((entry, index): GrammarExample => {
     const example = object(entry);
+
+    const translations = localizedFields(example);
+
+    const targetText = text(
+      firstValue(
+        example.targetText,
+        translations[targetLanguage],
+        example.ru,
+        example.hy,
+        example.en
+      )
+    );
+
+    const translation: LocalizedText = {
+      ...(translations.hy && targetLanguage !== "hy"
+        ? { hy: translations.hy }
+        : {}),
+      ...(translations.ru && targetLanguage !== "ru"
+        ? { ru: translations.ru }
+        : {}),
+      ...(translations.en && targetLanguage !== "en"
+        ? { en: translations.en }
+        : {}),
+    };
+
+    const explicitTranslation = localized(example.translation);
 
     return {
       id: text(
@@ -464,9 +649,12 @@ function mapUnit(
         `example-${index + 1}`
       ),
 
-      targetText: text(example.targetText),
+      targetText,
 
-      translation: localized(example.translation),
+      translation: {
+        ...translation,
+        ...explicitTranslation,
+      },
     };
   });
 
@@ -519,19 +707,24 @@ function mapUnit(
   /**
    * Learning objectives
    */
-  const objectives = (
-    Array.isArray(raw.learningObjectives)
-      ? raw.learningObjectives
-      : []
-  ).map(localized);
+  const objectives = mapObjectives(
+    firstValue(
+      raw.learningObjectives,
+      raw.objectives
+    )
+  );
 
   /**
    * Review cards
+   *
+   * Modern:
+   * prompt / answer
+   *
+   * Legacy:
+   * front / back
    */
   const reviewCards = (
-    Array.isArray(raw.reviewCards)
-      ? raw.reviewCards
-      : []
+    Array.isArray(raw.reviewCards) ? raw.reviewCards : []
   ).map((entry, index) => {
     const review = object(entry);
 
@@ -543,9 +736,13 @@ function mapUnit(
 
       type: text(review.type, "recall"),
 
-      prompt: localized(review.prompt),
+      prompt: localized(
+        firstValue(review.prompt, review.front)
+      ),
 
-      answer: text(review.answer),
+      answer: text(
+        firstValue(review.answer, review.back)
+      ),
     };
   });
 
@@ -554,6 +751,23 @@ function mapUnit(
    */
   const directions = strings(
     raw.supportedDirections
+  );
+
+  /**
+   * Explanation / Description
+   */
+  const explanation = localized(
+    firstValue(
+      raw.explanation,
+      raw.description
+    )
+  );
+
+  /**
+   * CEFR
+   */
+  const cefr = text(
+    firstValue(raw.cefr, raw.cefrLevel)
   );
 
   return {
@@ -568,10 +782,7 @@ function mapUnit(
       ? directions
       : defaultDirections(targetLanguage),
 
-    cefr:
-      typeof raw.cefr === "string"
-        ? raw.cefr
-        : null,
+    cefr: cefr || null,
 
     level: raw.level
       ? localized(raw.level)
@@ -584,12 +795,11 @@ function mapUnit(
       ? localized(raw.section)
       : undefined,
 
-    // FIX: normalized number.
     unitNumber,
 
     title: localized(raw.title),
 
-    explanation: localized(raw.explanation),
+    explanation,
 
     learningObjectives: objectives,
 
@@ -656,8 +866,8 @@ function normalizeUnits(
  * Loads grammar data according to the selected learning language.
  *
  * English:  grammer-en.json
- * Armenian:  grammer-hy.json
- * Russian:   grammer-ru.json
+ * Armenian: grammer-hy.json
+ * Russian:  grammer-ru.json
  */
 export async function loadGrammarUnits(
   targetLanguage: TargetLanguage = "en"

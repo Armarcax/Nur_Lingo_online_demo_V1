@@ -62,17 +62,6 @@ const languageTiles: Tile[] = [
     accent: "from-sky-500 to-cyan-400",
   },
   {
-    href: "/world",
-    icon: Sparkles,
-    title: { hy: "Առօրյա հաղորդակցություն", en: "Everyday communication", ru: "Повседневное общение" },
-    description: {
-      hy: "Իրական իրավիճակներ, թեմատիկ դասեր և երկխոսություններ",
-      en: "Real-life situations, themed lessons, and dialogues",
-      ru: "Жизненные ситуации, тематические уроки и диалоги",
-    },
-    accent: "from-amber-500 to-orange-400",
-  },
-  {
     href: "/curriculum",
     icon: Library,
     title: { hy: "Հիմնական բառարան", en: "Core vocabulary", ru: "Основной словарь" },
@@ -93,6 +82,31 @@ const languageTiles: Tile[] = [
       ru: "Сохранённые слова и личный словарь",
     },
     accent: "from-pink-500 to-rose-400",
+  },
+];
+
+const everydayTiles: Tile[] = [
+  {
+    href: "/world",
+    icon: Sparkles,
+    title: { hy: "Թեմատիկ առօրյա դասեր", en: "Everyday themed lessons", ru: "Повседневные тематические уроки" },
+    description: {
+      hy: "Կենցաղային իրավիճակներ, թեմաներ և գործնական առաջադրանքներ",
+      en: "Everyday situations, themes, and practical exercises",
+      ru: "Бытовые ситуации, темы и практические задания",
+    },
+    accent: "from-amber-500 to-orange-400",
+  },
+  {
+    href: "/dialogues",
+    icon: BookText,
+    title: { hy: "Երկխոսություններ", en: "Dialogues", ru: "Диалоги" },
+    description: {
+      hy: "Առօրյա թեմաներին համապատասխան զրույցներ՝ բառապաշարի և կիրառական օրինակների միջոցով",
+      en: "Conversations aligned with everyday topics, vocabulary, and practical examples",
+      ru: "Диалоги по повседневным темам с лексикой и практическими примерами",
+    },
+    accent: "from-orange-500 to-rose-400",
   },
 ];
 
@@ -128,6 +142,8 @@ const copy = {
     subtitle: "Երկու ուղղություն՝ մեկ միասնական հարթակում։ Շարունակիր լեզուներ սովորել կամ զարգացրու գործնական գիտելիքներդ։",
     languages: "Լեզուներ",
     languagesDesc: "Սովորիր լեզու՝ բառապաշարի, քերականության, ընթերցանության և առօրյա հաղորդակցության միջոցով։",
+    everyday: "Առօրյա հաղորդակցություն",
+    everydayDesc: "Մեկ ամբողջական բաժին՝ թեմատիկ դասերով և դրանց համապատասխան երկխոսություններով։",
     practical: "Գործնական գիտելիքներ",
     practicalDesc: "Սովորիր կիրառական թեմաներ՝ հստակ բաժիններով և առաջադրանքներով։",
     pair: "Քո լեզվական զույգը",
@@ -144,6 +160,8 @@ const copy = {
     subtitle: "Two paths in one platform. Continue learning languages or build practical knowledge.",
     languages: "Languages",
     languagesDesc: "Learn through vocabulary, grammar, reading, and everyday communication.",
+    everyday: "Everyday communication",
+    everydayDesc: "One connected section with themed lessons and matching dialogues.",
     practical: "Practical knowledge",
     practicalDesc: "Explore useful real-world topics through focused sections and activities.",
     pair: "Your language pair",
@@ -160,6 +178,8 @@ const copy = {
     subtitle: "Два направления на одной платформе. Изучай языки или развивай практические знания.",
     languages: "Языки",
     languagesDesc: "Изучай язык через лексику, грамматику, чтение и повседневное общение.",
+    everyday: "Повседневное общение",
+    everydayDesc: "Единый раздел с тематическими уроками и соответствующими диалогами.",
     practical: "Практические знания",
     practicalDesc: "Изучай полезные темы в отдельных разделах с заданиями.",
     pair: "Твоя языковая пара",
@@ -213,6 +233,30 @@ export default function LearningWorldsPage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {languageTiles.map((tile) => {
+              const Icon = tile.icon;
+              return (
+                <Link key={tile.href} href={tile.href} className="group rounded-3xl border border-white/30 bg-white/65 p-5 shadow-lg backdrop-blur transition hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-slate-900/65">
+                  <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${tile.accent} text-white shadow-lg`}>
+                    <Icon size={23} />
+                  </div>
+                  <h3 className="text-lg font-extrabold">{tile.title[lang]}</h3>
+                  <p className="mt-2 min-h-12 text-sm leading-6 text-slate-600 dark:text-slate-300">{tile.description[lang]}</p>
+                  <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-red-600 dark:text-red-400">
+                    {t.open}<ArrowRight size={16} className="transition group-hover:translate-x-1" />
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="mb-10">
+          <div className="mb-5">
+            <h2 className="text-2xl font-black">{t.everyday}</h2>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{t.everydayDesc}</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {everydayTiles.map((tile) => {
               const Icon = tile.icon;
               return (
                 <Link key={tile.href} href={tile.href} className="group rounded-3xl border border-white/30 bg-white/65 p-5 shadow-lg backdrop-blur transition hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-slate-900/65">

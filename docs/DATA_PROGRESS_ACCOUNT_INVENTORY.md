@@ -278,3 +278,27 @@ The inspected page loads personal words and favorites from localStorage and writ
 - `nurlingo_selected_voice`
 
 This is a confirmed inventory of keys encountered in the inspected source files, not yet a claim that every key has been exhaustively traced across the entire repository. No keys have been renamed, deleted, or migrated.
+
+## Follow-up caller audit — additional findings
+
+### Cloud persistence and dictionary admin
+- The learning completion writer is in `src/app/learn/page.tsx`; it upserts `lesson_completions` using `nur_device_id` and the conflict target `device_id,lesson_id`. This is device-level telemetry/progress, not verified account progress. The caller now skips the write when the real Supabase client is unavailable.
+- The checked-in lesson-completion RLS policies still allow anonymous/authenticated SELECT, INSERT, and UPDATE with broad `true` predicates. This table must not be treated as private account storage.
+- `src/app/admin/dictionary/page.tsx` loads and writes `dictionary_entries` when its local configuration check passes; it also stores user-added entries and a manifest locally. Its current configuration check inspects the public URL but does not establish authenticated administrator identity.
+- The checked-in `dictionary_entries` migration allows broad anonymous/authenticated INSERT, UPDATE, and DELETE policies. A public route plus these policies is not an admin authorization boundary. Before using this as a managed dictionary backend, verify the live project and replace this with a reviewed authenticated-admin policy. No migration was changed.
+- `src/lib/supabase/server.ts` constructs a server client from public environment variables and exposes a service-role client helper. The helper's existence does not prove it is used or that the deployed service-role secret is configured. Never expose the service-role key to browser code.
+
+### Dictionary and recording storage
+- The personal dictionary page declares `nurlingo_user_manifest` and `nurlingo_dictionary_backup`; the inspected page uses the main words/favorites/voice keys, but no read/write caller for the manifest or backup was confirmed there. The admin dictionary page does write the manifest.
+- `src/lib/dictionary.ts` and `src/lib/hooks/useAudioRecorder.ts` both use `userAudioRecordings`. The library explicitly documents a prior key mismatch and currently points at the recorder's key.
+- Recordings are base64 browser-local data. They are not demonstrated to be synchronized to Supabase `user_recordings`; the migration alone does not establish a connected recording workflow. Keep recordings out of automatic account sync.
+- `src/app/dictionary/page.tsx` is a separate dictionary route with its own local storage helpers; it must be distinguished from `/curriculum` and `/user-dictionary` during navigation and storage consolidation.
+
+### Unlock and reward integrity
+- `src/app/world/page.tsx` reads the local `nurlingo_unlock_all` flag and its toggle can directly write three-crown values for the first ten `w1_lN` lessons into the local rewards object. This is a development convenience only, not a Premium entitlement mechanism or trusted completion record. It must be isolated from production entitlement checks before monetization.
+- The visible progress on the current world page is derived from local `rewards.crowns`. Do not migrate these client-controlled totals as verified rewards without an event-level validation/reconciliation design.
+
+### Language coverage and stable IDs
+- `src/lib/i18n/index.ts` defines all six language directions: `hy-en`, `en-hy`, `hy-ru`, `ru-hy`, `en-ru`, `ru-en`.
+- `src/lib/i18n/multilingual.ts` uses pair-aware lesson caching and pair-specific fallback lesson builders. Stable lesson IDs are reused across directions, so every sync key and completion record must include the language pair as well as lesson ID; current device completion upsert uses only `lesson_id`, which risks collisions if the same ID is completed in multiple language pairs.
+- `src/lib/content/worlds.ts` defines 10 themed worlds and 90 stable lesson IDs in the everyday-learning catalogue. Preserve those IDs when restructuring navigation or access tiers.

@@ -128,3 +128,23 @@ Safety properties:
 **Verification boundary:** test cases have been added but have not yet been executed. The only check visible on the current GitHub head is Vercel's “No unresolved feedback” check; it is not a TypeScript, unit-test, or production-build result. No claim of successful build/tests is made.
 
 Next: review the adapter source and tests, then run local `npm run type-check` and `npm test -- src/lib/progress/legacy-reader.test.ts` on the downloaded branch before integrating any existing page or enabling sync.
+
+## Backup import validation — additive checkpoint
+
+**Implementation commits:** `7b8cf699`, `4dec0f3a`, `54792b54`
+
+Added `src/lib/progress/snapshot-validator.ts` and focused Vitest coverage.
+
+- Validates the version-1 snapshot envelope before any future restore operation.
+- Rejects unsupported schema versions and unknown store names instead of silently importing only part of a backup.
+- Rejects malformed diagnostics, non-finite numbers, functions, and values nested beyond the supported depth.
+- Does not access or mutate browser storage.
+- Exported through the progress module's public index.
+
+**Important boundary:** this is validation only. There is still no restore, merge, cloud-sync, account-authentication, or reward-reconciliation path. No existing learning page has been connected to the new progress module.
+
+**Verification:** tests were added but have not been executed in a local checkout. The validator is source-reviewed only; TypeScript and build status remain unverified.
+
+### Newly confirmed compatibility risk
+
+The lesson page calls `saveCompletionToSupabase(...)` after locally awarding rewards and saving the crown. The Supabase client currently falls back to a mock whose write methods return success-shaped placeholders when environment variables are absent. This can make a non-persistent write look successful. Before integrating account sync, the client must expose an explicit unavailable state and callers must distinguish a real persisted write from the mock fallback. Do not change this behavior in isolation until all call sites and their user-facing error handling have been traced.

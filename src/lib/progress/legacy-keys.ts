@@ -27,6 +27,11 @@ export const LEGACY_PROGRESS_KEYS = {
   dictionaryFavorites: "nurlingo_favorite_words",
   dictionaryViewPreferences: "nurlingo_view_preferences",
   selectedVoice: "nurlingo_selected_voice",
+  languagePreference: "nur_language_preference",
+  languageConfig: "nur_lang_config",
+  dailyGoalPreference: "nurlingo_daily_goal",
+  onboardingComplete: "nurlingo_onboarding_complete",
+  learningMode: "nur_learning_mode",
 } as const;
 
 export type LegacyProgressStore = keyof typeof LEGACY_PROGRESS_KEYS;

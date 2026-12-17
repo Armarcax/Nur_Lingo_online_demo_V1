@@ -100,3 +100,50 @@ The next source-level pass should trace actual consumers of:
 - subscription/access checks, if present
 
 Only after those call sites are mapped should a shared progress/auth abstraction be implemented.
+
+
+## 6. Follow-up source inspection — confirmed API and persistence boundaries
+
+Inspected on the rebuild branch at commit `bcb0abeaf02402c8c38ea67be25ac56d7fe35de5`:
+
+### 6.1 `src/app/api/lesson/route.ts` is not a progress persistence endpoint today
+
+- `GET` returns the static lesson/unit catalogue and lesson data from `src/lib/lessons/engine.ts`.
+- `POST` validates that a lesson exists, calculates a score from the submitted counts, and returns a completion/review status plus reward/level information.
+- The inspected `POST` handler does not write to Supabase, a database, or another durable store.
+- It trusts client-submitted `hayqEarned`, `correctAnswers`, and `totalAnswers` for its response calculation. This is not sufficient as a trusted reward or premium-entitlement authority.
+
+**Implication:** a successful response from this endpoint must not be interpreted as saved account progress or secured HAYQ credit.
+
+### 6.2 The Supabase fallback can acknowledge writes without saving
+
+The mock in `src/lib/supabase/client.ts` returns placeholder results for `insert`, `update`, `delete`, and `upsert`. It does not persist data. It also returns empty/null results for reads.
+
+**Implication:** before any account or cloud-progress feature is presented as active, the application must expose configuration/persistence status and handle the unavailable case explicitly. Do not silently treat mock responses as successful persistence.
+
+### 6.3 `/api/credits` is a WAV-provider balance proxy, not a learner wallet
+
+The inspected `src/app/api/credits/route.ts` calls WAV's `/get_credits/` endpoint using the server-side `WAV_ACCESS_TOKEN`. It returns `credits: null` when the token is missing or the upstream call fails. This endpoint does not implement NUR learner rewards, HAYQ balances, subscription billing, or user entitlements.
+
+### 6.4 The three local session keys have different data responsibilities
+
+The inspected `src/lib/lessons/session.ts` confirms:
+- `nur_lesson_session_v1`: one active session object, including lesson ID, language pair, current step, totals, earned amount, correct count, and timestamps.
+- `nur_lesson_mistakes_v1`: mistakes grouped by lesson ID, including the exercise payload and attempt/reveal metadata.
+- `nur_lesson_attempts_v1`: question-ID keyed attempt counters.
+
+The 24-hour expiry applies to the active session object. It must not be applied to completed lesson history or durable progress. Existing keys must remain readable during any future migration.
+
+### 6.5 The event tracker is a separate in-memory model
+
+The inspected `src/lib/lessons/session-tracker.ts` creates session objects and appends timestamped events in memory. The file itself does not persist these events to localStorage or Supabase. Its summary function derives attempted/correct/incorrect/revealed/hint counts from the event sequence.
+
+**Implication:** it is an analytics/session calculation helper, not proof of durable learner progress.
+
+## 7. Current status of this inspection
+
+- Source files above were fetched from the rebuild branch and read.
+- A complete caller-level map of every import/use of these APIs and keys is **not yet complete**.
+- The hosted Supabase schema, live RLS policies, and production environment variables cannot be established from these source files alone.
+- No runtime tests, TypeScript check, or production build have been run as part of this inspection.
+- No application source behavior was changed by this follow-up.

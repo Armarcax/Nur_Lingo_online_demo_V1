@@ -57,6 +57,7 @@ export function validateProgressSnapshot(input: unknown): SnapshotValidationResu
   }
 
   const diagnostics: SnapshotDiagnostic[] = [];
+  const seenDiagnostics = new Set<LegacyProgressStore>();
   for (const item of candidate.diagnostics) {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
       return { ok: false, reason: "Snapshot contains an invalid diagnostic." };
@@ -66,11 +67,14 @@ export function validateProgressSnapshot(input: unknown): SnapshotValidationResu
       typeof diagnostic.key !== "string" ||
       typeof diagnostic.store !== "string" ||
       !allowedStores.has(diagnostic.store) ||
+      diagnostic.key !== LEGACY_PROGRESS_KEYS[diagnostic.store as LegacyProgressStore] ||
+      seenDiagnostics.has(diagnostic.store as LegacyProgressStore) ||
       !["missing", "read", "raw-string", "read-error"].includes(String(diagnostic.status)) ||
       (diagnostic.message !== undefined && typeof diagnostic.message !== "string")
     ) {
       return { ok: false, reason: "Snapshot contains an invalid diagnostic." };
     }
+    seenDiagnostics.add(diagnostic.store as LegacyProgressStore);
     diagnostics.push({
       key: diagnostic.key,
       store: diagnostic.store as LegacyProgressStore,

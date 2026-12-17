@@ -153,8 +153,8 @@ const copy = {
     subtitle: "Երկու ուղղություն՝ մեկ միասնական հարթակում։ Շարունակիր լեզուներ սովորել կամ զարգացրու գործնական գիտելիքներդ։",
     languages: "Լեզուներ",
     languagesDesc: "Սովորիր լեզու՝ բառապաշարի, քերականության, ընթերցանության և առօրյա հաղորդակցության միջոցով։",
-    everyday: "Առօրյա հաղորդակցություն",
-    everydayDesc: "Մեկ ամբողջական բաժին՝ թեմատիկ դասերով, երկխոսություններով, ընդհանուր ու թեմատիկ բառարաններով և անձնական բառապաշարով։",
+    everyday: "Առօրյա ուսուցում",
+    everydayDesc: "Լեզվի կիրառական ուսուցում՝ թեմատիկ բառապաշարով, առօրյա դասերով, երկխոսություններով և անձնական բառարանով։",
     practical: "Գործնական գիտելիքներ",
     practicalDesc: "Սովորիր կիրառական թեմաներ՝ հստակ բաժիններով և առաջադրանքներով։",
     pair: "Քո լեզվական զույգը",
@@ -171,8 +171,8 @@ const copy = {
     subtitle: "Two paths in one platform. Continue learning languages or build practical knowledge.",
     languages: "Languages",
     languagesDesc: "Learn through vocabulary, grammar, reading, and everyday communication.",
-    everyday: "Everyday communication",
-    everydayDesc: "One connected section with themed lessons, matching dialogues, a general and a themed dictionary, and personal vocabulary.",
+    everyday: "Everyday learning",
+    everydayDesc: "Practical language learning through themed vocabulary, everyday lessons, dialogues, and a personal dictionary.",
     practical: "Practical knowledge",
     practicalDesc: "Explore useful real-world topics through focused sections and activities.",
     pair: "Your language pair",
@@ -189,8 +189,8 @@ const copy = {
     subtitle: "Два направления на одной платформе. Изучай языки или развивай практические знания.",
     languages: "Языки",
     languagesDesc: "Изучай язык через лексику, грамматику, чтение и повседневное общение.",
-    everyday: "Повседневное общение",
-    everydayDesc: "Единый раздел с тематическими уроками, диалогами, общим и тематическим словарями и личной лексикой.",
+    everyday: "Повседневное обучение",
+    everydayDesc: "Практическое изучение языка через тематическую лексику, повседневные уроки, диалоги и личный словарь.",
     practical: "Практические знания",
     practicalDesc: "Изучай полезные темы в отдельных разделах с заданиями.",
     pair: "Твоя языковая пара",
@@ -259,11 +259,9 @@ export default function LearningWorldsPage() {
               );
             })}
           </div>
-        </section>
 
-        <section className="mb-10">
-          <div className="mb-5">
-            <h2 className="text-2xl font-black">{t.everyday}</h2>
+          <div className="mb-5 mt-10 border-t border-slate-200/70 pt-7 dark:border-slate-700/70">
+            <h3 className="text-xl font-black">{t.everyday}</h3>
             <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{t.everydayDesc}</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -283,6 +281,7 @@ export default function LearningWorldsPage() {
               );
             })}
           </div>
+
         </section>
 
         <section>

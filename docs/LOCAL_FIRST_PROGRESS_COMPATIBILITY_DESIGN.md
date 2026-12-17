@@ -1,6 +1,6 @@
 # NUR Lingo — Local-first progress compatibility design
 
-**Status:** design proposal; no runtime behavior changed.
+**Status:** design proposal with limited, additive reliability hardening implemented; full progress migration/sync remains unimplemented.
 **Branch:** `rebuild/nurlingo-safe-restructure`
 **Baseline safety:** preserve every existing localStorage key and current local-first learning path until the migration has been tested against real browser data.
 
@@ -84,7 +84,7 @@ The reward object includes currency-like counters, crowns, hearts, streak state,
 
 ### Grammar and adaptive mastery
 - `nur-grammar-studied-v1`
-- `nur_mastery`
+- `nur_mastery` (malformed legacy content is now preserved once under `nur_mastery_corrupt_backup_v1` before a later valid save can replace it)
 
 A studied-unit marker is not equivalent to mastery. Preserve stable word/unit IDs.
 
@@ -177,3 +177,14 @@ Never use a browser localStorage device ID as an authorization secret.
 ## 10. Current audit boundary
 
 This document is a proposed compatibility design derived from source inspection. It is not an implemented migration or a claim that account sync, Supabase persistence, billing, or Premium currently works. No existing runtime code, storage key, database policy, or production setting was changed.
+
+## 11. Implemented reliability guardrails (branch only)
+
+The following small runtime safeguards have since been added on `rebuild/nurlingo-safe-restructure`:
+
+- The mastery reader validates each stored entry, tolerates malformed JSON, keeps valid entries from mixed stores, and preserves the original raw payload once under `nur_mastery_corrupt_backup_v1`. It does not automatically rewrite or delete the legacy `nur_mastery` key during reading.
+- Mastery score inputs are finite-checked and constrained to the 0–1 range.
+- The lesson completion cloud-write path now checks `isSupabaseAvailable` before using the browser client. The no-credentials mock is no longer treated as a persistence destination.
+- Focused Vitest coverage was added for mastery compatibility and recovery.
+
+These are guardrails, not a full migration. No account sync, durable cloud outbox, server-authoritative reward processing, entitlement system, database migration, or production configuration change has been implemented. Tests and build have not yet been run in this session.

@@ -307,3 +307,34 @@ This is a confirmed inventory of keys encountered in the inspected source files,
 - The general trilingual dictionary is separate from the themed curriculum (`/curriculum`) and personal dictionary (`/user-dictionary`). It contains vocabulary, phrases, and dialogue entries backed by `data/dictionaries/unified-dictionary.json`.
 - Its user-specific local state includes `nurlingo_dictionary_history`, `nurlingo_favorite_words`, and `nurlingo_view_preferences`. These three keys have now been added to the read-only legacy snapshot inventory and test coverage.
 - `nurlingo_selected_voice` is already tracked in the inventory. `nurlingo_wav_manifest` is a generated audio manifest, not treated as personal progress data.
+
+## Onboarding and learning configuration — latest source trace
+
+A focused trace of `src/app/onboarding/page.tsx`, `src/app/learn/page.tsx`, and the language configuration helper confirmed additional user settings that must survive any backup or future account migration:
+
+- `nur_language_preference`: selected interface/native language, written during onboarding and also consulted by lesson initialization.
+- `nur_lang_config`: native language, learning language, direction pair, and onboarding completion timestamp/flag.
+- `nurlingo_daily_goal`: onboarding's selected daily-minute goal. The rewards store also contains its own daily-goal state; these values must be reconciled deliberately rather than assumed identical.
+- `nurlingo_onboarding_complete`: onboarding completion marker.
+- `nur_learning_mode`: amateur/professional learning-mode preference.
+
+These five keys have been added to `LEGACY_PROGRESS_KEYS`, so the existing read-only snapshot reader now captures them without changing their original browser keys. A focused reader test covers the language pair, daily goal, onboarding marker, and learning mode. The snapshot validator automatically accepts these stores through its registry-based allowlist.
+
+### Completion persistence call-path detail
+
+The current lesson-completion helper:
+- returns immediately when `isSupabaseAvailable` is false;
+- otherwise upserts `lesson_completions` with `device_id`, `lesson_id`, accuracy, HAYQ amount, crown level, and duration;
+- uses conflict target `device_id,lesson_id`;
+- catches and suppresses persistence errors.
+
+The local reward/crown update happens before this best-effort cloud write. Therefore a successful local lesson remains successful even if the cloud write fails, but the UI currently receives no signal that cloud persistence failed. The completion row also still omits the language pair. Do not use this table as the canonical account-progress store until identity, pair-aware uniqueness, error reporting, and server-side reward validation are designed together.
+
+### Personal dictionary manifest clarification
+
+The current personal dictionary page reads/writes the main words and favorites stores and reads the selected voice. Its manifest and backup constants are not used by the inspected page paths. The admin dictionary route writes the manifest after local dictionary changes. The backup key's current writer/restore lifecycle remains unconfirmed; preserve it as opaque legacy data until its full caller chain is traced.
+
+### Scope note
+
+This is a targeted source trace, not yet an exhaustive repository-wide enumeration of every browser-storage key. No localStorage keys were renamed or deleted, and no authentication, cloud-sync, database, or Premium behavior was introduced.
+

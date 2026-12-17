@@ -182,8 +182,35 @@ export default function BottomNav({ showProfile = false }: BottomNavProps) {
   const drawerGroups: DrawerGroup[] = [
     {
       titleKey: "BottomNav_group_learning",
-      fallbackTitle: "Ուսուցում",
+      fallbackTitle: "Լեզուներ",
       items: [
+        {
+          href: "/dictionary",
+          labelKey: "BottomNav_dict",
+          fallbackLabel: "Բառարան",
+          descriptionKey: "BottomNav_curriculum_desc",
+          fallbackDescription: "Եռալեզու ընդհանուր բառարան",
+          icon: BookOpen,
+          color: "from-cyan-500 to-blue-500",
+        },
+        {
+          href: "/user-dictionary",
+          labelKey: "BottomNav_user_dictionary",
+          fallbackLabel: "Իմ բառարանը",
+          descriptionKey: "BottomNav_user_dictionary_desc",
+          fallbackDescription: "Անհատական բառեր և կրկնություն",
+          icon: Users,
+          color: "from-teal-500 to-cyan-500",
+        },
+        {
+          href: "/dialogues",
+          labelKey: "BottomNav_dial_",
+          fallbackLabel: "Երկխոսություններ",
+          descriptionKey: "BottomNav_daily_desc",
+          fallbackDescription: "Առօրյա թեմաներով զրույցներ",
+          icon: Sparkles,
+          color: "from-orange-500 to-rose-500",
+        },
         {
           href: "/curriculum",
           labelKey: "BottomNav_curriculum",
@@ -228,21 +255,6 @@ export default function BottomNav({ showProfile = false }: BottomNavProps) {
           fallbackDescription: "Տեքստեր և ընթերցանության հմտություններ",
           icon: FileText,
           color: "from-purple-500 to-pink-500",
-        },
-      ],
-    },
-    {
-      titleKey: "BottomNav_group_vocabulary",
-      fallbackTitle: "Բառապաշար և հմտություններ",
-      items: [
-        {
-          href: "/user-dictionary",
-          labelKey: "BottomNav_user_dictionary",
-          fallbackLabel: "Իմ բառարանը",
-          descriptionKey: "BottomNav_user_dictionary_desc",
-          fallbackDescription: "Անհատական պահված բառեր և կրկնություն",
-          icon: Users,
-          color: "from-teal-500 to-cyan-500",
         },
       ],
     },

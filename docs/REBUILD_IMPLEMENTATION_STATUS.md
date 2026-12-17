@@ -220,3 +220,19 @@ This was a remote source-edit session through GitHub. The new test has been adde
 3. Design pair-aware, authenticated progress synchronization without treating device IDs or local crowns as trusted identity/rewards.
 4. Add automated tests and run the full checks in a local checkout before any runtime migration.
 
+## Follow-up — legacy language configuration coverage
+
+**Implementation commits:** `0beb3cf5`, `93c1b6f6`, `9cde0167`
+
+The snapshot registry and reader tests now preserve the older language-configuration fallback keys used by `loadLangConfig()`:
+- `nur_language_config`
+- `nur_source_lang`
+- `nur_target_lang`
+- `nur_lang_pair`
+
+This prevents a future backup from preserving the current language config while omitting older fallback settings still read by the app.
+
+The curriculum route's `nurlingo_lesson_progress` key is currently read into state, but no writer was found in that page. The actual writer or legacy-only status remains open; the key stays in the snapshot registry.
+
+**Branch comparison:** the rebuild branch is 49 commits ahead of `main`, 0 behind. The main branch remains untouched. No push-triggered GitHub Actions run was returned for the latest documentation checkpoint, and the added Vitest cases have not been executed. Local type-check/build remain required before any handoff as a tested build.
+

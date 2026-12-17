@@ -189,3 +189,34 @@ The existing `/dialogues` route and its content remain intact. The bottom naviga
 - This is a client-side development safeguard, not the final Premium access-control system. Production Premium entitlements still require server-side authorization.
 
 - Final dictionary grouping clarification: the standalone trilingual reference route `/dictionary` is also included in **Everyday communication**. It remains distinct from `/curriculum` (structured thematic/core vocabulary) and `/user-dictionary` (the learner's personal saved vocabulary). The section now exposes all three dictionary experiences alongside everyday lessons and dialogues; the underlying routes and data stores remain unchanged.
+
+## Latest checkpoint — onboarding preferences added to backup inventory
+
+**Implementation commits:** `07765aba`, `6faffb7b`, `84a5b2b2`
+
+The read-only legacy snapshot registry now also includes:
+- `nur_language_preference`
+- `nur_lang_config` (native language, learning language, pair, onboarding metadata)
+- `nurlingo_daily_goal`
+- `nurlingo_onboarding_complete`
+- `nur_learning_mode`
+
+Added a focused unit test for capturing these preferences. The existing snapshot validator derives its allowed store names from the registry, so these additions are accepted without changing the snapshot schema version.
+
+### Newly confirmed persistence details
+
+- Lesson completion is still written only as a best-effort device-level upsert, keyed by `device_id + lesson_id`; errors are swallowed and the language pair is not included.
+- Local rewards and crown state are updated before the cloud upsert. The local lesson flow therefore does not depend on the cloud write, but cloud failure is currently invisible to the learner.
+- The personal dictionary page uses its words/favorites/voice keys; the admin dictionary route writes the personal manifest. The backup key's complete writer/restore lifecycle remains unconfirmed.
+
+### Verification boundary
+
+This was a remote source-edit session through GitHub. The new test has been added but not executed; TypeScript and production build remain unverified. No production branch, deployment, database schema, or existing user storage was changed.
+
+### Next source work
+
+1. Continue targeted storage-key and Supabase caller tracing across the remaining routes/components.
+2. Verify dictionary backup/manifest lifecycle and curriculum progress writers.
+3. Design pair-aware, authenticated progress synchronization without treating device IDs or local crowns as trusted identity/rewards.
+4. Add automated tests and run the full checks in a local checkout before any runtime migration.
+

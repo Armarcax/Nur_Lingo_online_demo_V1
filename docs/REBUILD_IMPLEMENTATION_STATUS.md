@@ -236,3 +236,17 @@ The curriculum route's `nurlingo_lesson_progress` key is currently read into sta
 
 **Branch comparison:** the rebuild branch is 49 commits ahead of `main`, 0 behind. The main branch remains untouched. No push-triggered GitHub Actions run was returned for the latest documentation checkpoint, and the added Vitest cases have not been executed. Local type-check/build remain required before any handoff as a tested build.
 
+## Dictionary storage follow-up
+
+**Implementation commits:** `82237529`, `ab442f75`
+
+Further source tracing confirmed:
+- The personal dictionary manifest stores paths to static language audio assets; it is not the recordings payload.
+- The declared personal dictionary backup key has no confirmed active writer/restore flow in the inspected page. It is preserved as legacy snapshot data, but is not yet a validated import format.
+- User recordings are stored as base64 data URLs in `userAudioRecordings`, shared by the recorder hook and dictionary playback helpers. These large personal media blobs remain deliberately excluded from routine progress snapshots and any future automatic account sync.
+- The curriculum page reads `nurlingo_lesson_progress` but its inspected component does not write it; the actual owner remains unresolved.
+
+Added a regression test that checks manifest/backup preservation and confirms recordings/device ID are not included in the progress snapshot. The test is not yet executed.
+
+**Next:** complete the remaining writer/reader ownership map, then implement a user-controlled export/restore flow with validation and a preview/rollback strategy. No live user storage is touched by these source changes.
+

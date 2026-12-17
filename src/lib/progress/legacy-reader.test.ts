@@ -121,4 +121,25 @@ describe("readLegacyProgressSnapshot", () => {
     expect(snapshot.stores.legacyLanguagePair).toBe("en-ru");
   });
 
+  it("preserves dictionary manifest and backup but excludes large audio blobs", () => {
+    const snapshot = readLegacyProgressSnapshot({
+      storage: makeStorage({
+        [LEGACY_PROGRESS_KEYS.personalDictionaryManifest]: '{"entries":{"w1":{"hy":"/audio/hy_user/w1.mp3"}}}',
+        [LEGACY_PROGRESS_KEYS.personalDictionaryBackup]: '{"version":1,"words":[{"id":"w1"}]}',
+        userAudioRecordings: '{"w1":"data:audio/webm;base64,large-audio"}',
+        nur_device_id: "device-local-id",
+      }),
+    });
+
+    expect(snapshot.stores.personalDictionaryManifest).toEqual({
+      entries: { w1: { hy: "/audio/hy_user/w1.mp3" } },
+    });
+    expect(snapshot.stores.personalDictionaryBackup).toEqual({
+      version: 1,
+      words: [{ id: "w1" }],
+    });
+    expect(snapshot.stores).not.toHaveProperty("userAudioRecordings");
+    expect(snapshot.stores).not.toHaveProperty("nur_device_id");
+  });
+
 });

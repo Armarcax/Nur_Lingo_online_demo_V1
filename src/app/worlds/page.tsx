@@ -62,17 +62,6 @@ const languageTiles: Tile[] = [
     accent: "from-sky-500 to-cyan-400",
   },
   {
-    href: "/curriculum",
-    icon: Library,
-    title: { hy: "Հիմնական բառարան", en: "Core vocabulary", ru: "Основной словарь" },
-    description: {
-      hy: "Թեմատիկ բառապաշար՝ համակարգված ուսումնական ծրագրով",
-      en: "Themed vocabulary in a structured curriculum",
-      ru: "Тематическая лексика по учебной программе",
-    },
-    accent: "from-emerald-500 to-teal-400",
-  },
-  {
     href: "/user-dictionary",
     icon: Languages,
     title: { hy: "Իմ բառարանը", en: "My dictionary", ru: "Мой словарь" },
@@ -86,6 +75,17 @@ const languageTiles: Tile[] = [
 ];
 
 const everydayTiles: Tile[] = [
+  {
+    href: "/curriculum",
+    icon: Library,
+    title: { hy: "Հիմնական բառարան", en: "Core vocabulary", ru: "Основной словарь" },
+    description: {
+      hy: "Առօրյա թեմաների բառապաշար՝ համակարգված ուսումնական ծրագրով",
+      en: "Structured vocabulary organized around everyday topics",
+      ru: "Систематизированная лексика по повседневным темам",
+    },
+    accent: "from-emerald-500 to-teal-400",
+  },
   {
     href: "/world",
     icon: Sparkles,
@@ -143,7 +143,7 @@ const copy = {
     languages: "Լեզուներ",
     languagesDesc: "Սովորիր լեզու՝ բառապաշարի, քերականության, ընթերցանության և առօրյա հաղորդակցության միջոցով։",
     everyday: "Առօրյա հաղորդակցություն",
-    everydayDesc: "Մեկ ամբողջական բաժին՝ թեմատիկ դասերով և դրանց համապատասխան երկխոսություններով։",
+    everydayDesc: "Մեկ ամբողջական բաժին՝ թեմատիկ դասերով, երկխոսություններով և դրանց համապատասխան բառապաշարով։",
     practical: "Գործնական գիտելիքներ",
     practicalDesc: "Սովորիր կիրառական թեմաներ՝ հստակ բաժիններով և առաջադրանքներով։",
     pair: "Քո լեզվական զույգը",
@@ -161,7 +161,7 @@ const copy = {
     languages: "Languages",
     languagesDesc: "Learn through vocabulary, grammar, reading, and everyday communication.",
     everyday: "Everyday communication",
-    everydayDesc: "One connected section with themed lessons and matching dialogues.",
+    everydayDesc: "One connected section with themed lessons, matching dialogues, and related vocabulary.",
     practical: "Practical knowledge",
     practicalDesc: "Explore useful real-world topics through focused sections and activities.",
     pair: "Your language pair",
@@ -179,7 +179,7 @@ const copy = {
     languages: "Языки",
     languagesDesc: "Изучай язык через лексику, грамматику, чтение и повседневное общение.",
     everyday: "Повседневное общение",
-    everydayDesc: "Единый раздел с тематическими уроками и соответствующими диалогами.",
+    everydayDesc: "Единый раздел с тематическими уроками, диалогами и соответствующей лексикой.",
     practical: "Практические знания",
     practicalDesc: "Изучай полезные темы в отдельных разделах с заданиями.",
     pair: "Твоя языковая пара",

@@ -169,3 +169,5 @@ The existing `/dialogues` route and its content remain intact. The bottom naviga
 - Updated the Armenian, English, and Russian section descriptions to make the lessons, dialogues, and vocabulary feel like one coherent learning path.
 - The route and existing curriculum content were preserved; this is a navigation/grouping change only.
 - No tests or production deployment were run as part of this change.
+
+- Follow-up navigation update: moved `/user-dictionary` (Իմ բառարանը) into **Everyday communication** as well. The section now groups themed lessons, dialogues, the core thematic vocabulary (`/curriculum`), and the learner's personal dictionary (`/user-dictionary`). Updated HY/EN/RU descriptions. Existing routes, saved words, and dictionary storage were not changed.

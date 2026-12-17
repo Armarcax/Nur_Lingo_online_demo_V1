@@ -147,3 +147,58 @@ The inspected `src/lib/lessons/session-tracker.ts` creates session objects and a
 - The hosted Supabase schema, live RLS policies, and production environment variables cannot be established from these source files alone.
 - No runtime tests, TypeScript check, or production build have been run as part of this inspection.
 - No application source behavior was changed by this follow-up.
+
+
+## 8. Reward and completion call-site findings
+
+Additional source inspection covered `src/lib/rewards/seeds.ts`, `src/app/learn/page.tsx`, and `src/app/world/page.tsx`.
+
+### 8.1 A fourth durable localStorage model exists: rewards
+
+`src/lib/rewards/seeds.ts` persists the main reward object under `nur_lingo_seeds_v4`. It includes:
+- HAYQ and seed totals;
+- per-lesson crown levels;
+- streak, streak freeze, max streak, and activity dates;
+- hearts and recovery timestamp;
+- daily goal, daily activity, and claimed-goal dates;
+- XP/level and achievements.
+
+Daily XP and quests use additional keys:
+- `nur_daily_xp`
+- `nur_daily_xp_date`
+- `nur_daily_quests`
+
+These keys and their nested data must be treated as user data. A progress migration must read and preserve them; do not reset or rename them casually.
+
+### 8.2 World progress is inferred from crown records
+
+`src/app/world/page.tsx` counts a lesson as completed when `rewards.crowns[lessonId] > 0`. Unit completion and overall progress are also derived from these crown values. There is no separate completion ledger in this inspected path.
+
+### 8.3 Lesson completion updates rewards locally, then attempts a cloud write
+
+`src/app/learn/page.tsx` completion handler:
+- calculates a HAYQ bonus from the local exercise stats;
+- calls `addRewards(...)`;
+- calls `saveCrownLevel(lesson.id, sessionLevel)`;
+- updates the local quest counter;
+- calls `saveCompletionToSupabase(...)` inside a swallowed try/catch;
+- clears mistakes and marks the UI complete.
+
+This means local rewards/crowns are the current visible progress source in this path. The Supabase completion write is a separate best-effort operation; its failure is not surfaced in this handler.
+
+### 8.4 Development unlock flag can mutate visible progress
+
+`src/app/world/page.tsx` reads `nurlingo_unlock_all`. When enabled, the handler writes crown level 3 for the first ten `w1_lN` lesson IDs into the same rewards object used for visible completion statistics.
+
+This is a development/unlock mechanism, not a safe premium-entitlement system. It must not be repurposed as production access control. Any future removal or replacement must account for users who may already have this flag/data in their browser.
+
+### 8.5 Reward integrity requires a server-side design before account/premium launch
+
+The current browser reward model is useful for local/offline experience, but client-controlled localStorage and client-submitted completion stats are not authoritative. The eventual account model should:
+- preserve offline/local progress and reconcile it safely;
+- verify lesson completion and reward rules server-side before granting account-level value;
+- prevent duplicate reward claims and replay;
+- keep paid entitlement checks server-side;
+- never let a local unlock flag grant premium access.
+
+No reward algorithm, storage key, or production access rule was changed in this inspection.

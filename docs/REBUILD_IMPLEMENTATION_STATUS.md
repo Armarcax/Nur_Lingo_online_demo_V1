@@ -105,3 +105,26 @@ The inspected lesson page creates/reuses `nur_device_id` in localStorage and ups
 ### Scope boundary
 
 The repository audit is still source-level. We do not have verified access to the live Supabase schema, deployed migration history, production RLS configuration, or runtime environment. No database migration or application persistence behavior was changed. The next safe implementation step remains a compatibility design and test plan, not an immediate replacement of localStorage or the current device-completion path.
+
+
+## Local-first progress adapter — first additive implementation
+
+**Design commit:** `7803390496d4580c76e5de795c0d212d390edf19`
+**Adapter implementation commits:** `54b9602e` through `5fcf6082`
+
+Added a new isolated module under `src/lib/progress/`:
+- `legacy-keys.ts`: central registry of verified legacy progress keys, plus explicit exclusions.
+- `snapshot.ts`: versioned `ProgressSnapshotV1` envelope and diagnostic types.
+- `legacy-reader.ts`: read-only extraction from browser storage. Valid JSON is parsed; bare strings are retained verbatim; missing/read-error keys are reported.
+- `index.ts`: stable exports.
+- `legacy-reader.test.ts`: Vitest cases for reading without mutation, missing keys, read errors, and injected storage.
+
+Safety properties:
+- This adapter does not write, rename, or delete any legacy key.
+- Existing learning pages have not been switched over to the adapter.
+- `userAudioRecordings` is deliberately excluded from automatic snapshots because it may contain large base64 recordings; `nur_device_id` is excluded because it is not an account credential.
+- Browser storage access is guarded for privacy modes where accessing `window.localStorage` itself can throw.
+
+**Verification boundary:** test cases have been added but have not yet been executed. The only check visible on the current GitHub head is Vercel's “No unresolved feedback” check; it is not a TypeScript, unit-test, or production-build result. No claim of successful build/tests is made.
+
+Next: review the adapter source and tests, then run local `npm run type-check` and `npm test -- src/lib/progress/legacy-reader.test.ts` on the downloaded branch before integrating any existing page or enabling sync.

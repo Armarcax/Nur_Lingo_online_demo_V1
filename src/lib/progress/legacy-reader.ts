@@ -24,13 +24,20 @@ export interface SnapshotOptions {
 export function readLegacyProgressSnapshot(
   options: SnapshotOptions = {}
 ): ProgressSnapshotV1 {
-  const storage =
-    options.storage ??
-    (typeof window !== "undefined" ? window.localStorage : undefined);
+  let storage = options.storage;
   const now = options.now ?? (() => new Date());
 
   const stores: ProgressSnapshotV1["stores"] = {};
   const diagnostics: SnapshotDiagnostic[] = [];
+
+  if (!storage && typeof window !== "undefined") {
+    try {
+      storage = window.localStorage;
+    } catch {
+      // Some browser privacy modes can throw while exposing localStorage.
+      storage = undefined;
+    }
+  }
 
   if (!storage) {
     for (const [store, key] of Object.entries(LEGACY_PROGRESS_KEYS) as [

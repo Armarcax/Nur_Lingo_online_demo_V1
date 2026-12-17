@@ -23,6 +23,9 @@ export const LEGACY_PROGRESS_KEYS = {
   personalDictionaryManifest: "nurlingo_user_manifest",
   personalDictionaryBackup: "nurlingo_dictionary_backup",
   personalDictionaryFavorites: "nurlingo_user_favorites",
+  dictionaryHistory: "nurlingo_dictionary_history",
+  dictionaryFavorites: "nurlingo_favorite_words",
+  dictionaryViewPreferences: "nurlingo_view_preferences",
   selectedVoice: "nurlingo_selected_voice",
 } as const;
 

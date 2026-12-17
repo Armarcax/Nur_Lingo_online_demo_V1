@@ -202,3 +202,79 @@ The current browser reward model is useful for local/offline experience, but cli
 - never let a local unlock flag grant premium access.
 
 No reward algorithm, storage key, or production access rule was changed in this inspection.
+
+
+## 9. Additional local learning and dictionary data stores
+
+Further inspection of the grammar, adaptive mastery, curriculum, and personal dictionary pages identified additional browser data that must be included in any migration inventory.
+
+### 9.1 Grammar completion markers
+
+`src/app/grammar/page.tsx` uses:
+- `nur-grammar-studied-v1`: an array of studied grammar unit IDs.
+
+The grammar page loads this array and writes it when a study unit is completed. This is distinct from the lesson crown model and from adaptive mastery. Do not infer that a grammar unit was mastered merely because it appears in this studied-ID list.
+
+### 9.2 Adaptive spaced-repetition state
+
+`src/lib/adaptive/mastery.ts` uses:
+- `nur_mastery`: a map keyed by word ID, containing level, next review timestamp, last score, and interval days.
+
+The grammar page also imports the mastery helper. This store is shared adaptive learning state and should retain its stable word/unit IDs during any migration.
+
+### 9.3 Curriculum progress and preferences
+
+`src/app/curriculum/page.tsx` defines:
+- `nurlingo_lesson_progress`
+- `nurlingo_curriculum_view`
+- `nurlingo_curriculum_favorites`
+- `nurlingo_curriculum_expanded`
+
+The inspected page loads lesson progress and view/favorites/expanded-world preferences. In the inspected source range, view/favorites/expanded preferences are written back. The lesson-progress key is read, but a corresponding write was not identified in this page inspection; its other writers/readers still need tracing before migration.
+
+### 9.4 Personal dictionary and preferences
+
+`src/app/user-dictionary/page.tsx` defines:
+- `nurlingo_user_dictionary`
+- `nurlingo_user_manifest`
+- `nurlingo_dictionary_backup`
+- `nurlingo_user_favorites`
+- `nurlingo_selected_voice`
+
+The inspected page loads personal words and favorites from localStorage and writes user-word/favorite updates locally. The manifest and backup keys are defined but their full usage has not yet been traced. The personal dictionary page currently falls back to bundled JSON when no saved user-word array is available. This fallback behavior must be preserved when designing a cloud sync layer.
+
+### 9.5 Broader migration inventory — confirmed keys so far
+
+**Lesson session and attempts**
+- `nur_lesson_session_v1`
+- `nur_lesson_mistakes_v1`
+- `nur_lesson_attempts_v1`
+
+**Rewards and quests**
+- `nur_lingo_seeds_v4`
+- `nur_daily_xp`
+- `nur_daily_xp_date`
+- `nur_daily_quests`
+
+**Device and completion sync**
+- `nur_device_id`
+- Supabase table `lesson_completions`, unique by `device_id, lesson_id`
+
+**Grammar and adaptive mastery**
+- `nur-grammar-studied-v1`
+- `nur_mastery`
+
+**Curriculum**
+- `nurlingo_lesson_progress`
+- `nurlingo_curriculum_view`
+- `nurlingo_curriculum_favorites`
+- `nurlingo_curriculum_expanded`
+
+**Personal dictionary**
+- `nurlingo_user_dictionary`
+- `nurlingo_user_manifest`
+- `nurlingo_dictionary_backup`
+- `nurlingo_user_favorites`
+- `nurlingo_selected_voice`
+
+This is a confirmed inventory of keys encountered in the inspected source files, not yet a claim that every key has been exhaustively traced across the entire repository. No keys have been renamed, deleted, or migrated.

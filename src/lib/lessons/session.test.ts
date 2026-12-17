@@ -28,8 +28,8 @@ const validSession: LessonSession = {
   totalSteps: 5,
   hayqEarned: 10,
   correctCount: 2,
-  startedAt: 1_000,
-  updatedAt: 2_000,
+  startedAt: Date.now() - 1_000,
+  updatedAt: Date.now(),
 };
 
 describe("lesson session storage compatibility", () => {

@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { LEGACY_PROGRESS_KEYS } from "./legacy-keys";
+import { readLegacyProgressSnapshot, type StorageReader } from "./legacy-reader";
+
+function makeStorage(values: Record<string, string>): StorageReader {
+  return {
+    getItem(key) {
+      return Object.prototype.hasOwnProperty.call(values, key)
+        ? values[key]
+        : null;
+    },
+  };
+}
+
+describe("readLegacyProgressSnapshot", () => {
+  it("reads legacy values without modifying browser storage", () => {
+    const original = {
+      [LEGACY_PROGRESS_KEYS.rewards]: JSON.stringify({ hayq: 12, crowns: { w1_l1: 2 } }),
+      [LEGACY_PROGRESS_KEYS.dailyXpDate]: "2026-12-17",
+    };
+    const storage = makeStorage(original);
+
+    const snapshot = readLegacyProgressSnapshot({
+      storage,
+      now: () => new Date("2026-12-17T00:00:00.000Z"),
+    });
+
+    expect(snapshot.schemaVersion).toBe(1);
+    expect(snapshot.stores.rewards).toEqual({ hayq: 12, crowns: { w1_l1: 2 } });
+    expect(snapshot.stores.dailyXpDate).toBe("2026-12-17");
+    expect(snapshot.diagnostics.find((x) => x.store === "dailyXpDate")?.status).toBe("raw-string");
+    expect(original[LEGACY_PROGRESS_KEYS.rewards]).toContain('"hayq":12');
+    expect(Object.keys(original)).toHaveLength(2);
+  });
+
+  it("reports missing keys without inventing values", () => {
+    const snapshot = readLegacyProgressSnapshot({
+      storage: makeStorage({}),
+    });
+
+    expect(Object.keys(snapshot.stores)).toHaveLength(0);
+    expect(snapshot.diagnostics.every((x) => x.status === "missing")).toBe(true);
+  });
+
+  it("reports storage read errors and continues reading other keys", () => {
+    const storage: StorageReader = {
+      getItem(key) {
+        if (key === LEGACY_PROGRESS_KEYS.rewards) throw new Error("blocked");
+        if (key === LEGACY_PROGRESS_KEYS.dailyXp) return "9";
+        return null;
+      },
+    };
+
+    const snapshot = readLegacyProgressSnapshot({ storage });
+
+    expect(snapshot.diagnostics.find((x) => x.store === "rewards")?.status).toBe("read-error");
+    expect(snapshot.stores.dailyXp).toBe(9);
+  });
+
+  it("does not require window when storage is injected", () => {
+    const snapshot = readLegacyProgressSnapshot({
+      storage: makeStorage({ [LEGACY_PROGRESS_KEYS.grammarStudied]: '["g1"]' }),
+    });
+
+    expect(snapshot.stores.grammarStudied).toEqual(["g1"]);
+  });
+});

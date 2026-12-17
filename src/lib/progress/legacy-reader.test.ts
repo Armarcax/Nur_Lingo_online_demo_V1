@@ -64,4 +64,19 @@ describe("readLegacyProgressSnapshot", () => {
 
     expect(snapshot.stores.grammarStudied).toEqual(["g1"]);
   });
+
+  it("includes general dictionary history, favorites, and view preferences", () => {
+    const snapshot = readLegacyProgressSnapshot({
+      storage: makeStorage({
+        nurlingo_dictionary_history: '["word-1","word-2"]',
+        nurlingo_favorite_words: '["word-2"]',
+        nurlingo_view_preferences: '{"viewMode":"grid"}',
+      }),
+    });
+
+    expect(snapshot.stores.dictionaryHistory).toEqual(["word-1", "word-2"]);
+    expect(snapshot.stores.dictionaryFavorites).toEqual(["word-2"]);
+    expect(snapshot.stores.dictionaryViewPreferences).toEqual({ viewMode: "grid" });
+  });
+
 });

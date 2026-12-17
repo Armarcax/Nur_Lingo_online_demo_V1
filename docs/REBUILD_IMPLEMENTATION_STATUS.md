@@ -78,3 +78,30 @@ The data inventory now also records:
 - why local rewards and client-submitted completion values cannot serve as trusted account/premium authority.
 
 **Important:** this is still an audit/documentation milestone. No progress/reward runtime code has been refactored yet. No tests/build were run. The next source task is to trace the actual `saveCompletionToSupabase` implementation and all imports/callers, then map the existing migration policies against those writes before designing a backward-compatible persistence adapter.
+
+
+## Latest checkpoint — expanded data inventory
+
+**Audit commit:** `f321b230c14902f7538e26e5de2bf81a7bb453fb`
+
+The data inventory now includes the additional grammar, adaptive mastery, curriculum, and personal-dictionary localStorage stores. It also distinguishes:
+- local grammar study markers from adaptive mastery;
+- curriculum view/favorites preferences from curriculum completion data;
+- the personal dictionary's local data/fallback behavior from the database dictionary table;
+- user audio recordings stored by the browser hook from the separate authenticated `user_recordings` table migration.
+
+### Database migration review — additional findings
+
+- Migration `002_add_currency.sql` alters `users`, `user_lesson_progress`, `lessons`, and `exercise_attempts`, but the checked-in migration sequence still has no base creation migration for those tables.
+- Migration `003_add_leaderboard.sql` creates `leaderboard_weekly` with an auth-user foreign key and public SELECT policy; write policy is limited to the matching authenticated user.
+- Migration `004_user_recordings.sql` creates an authenticated, owner-scoped `user_recordings` table.
+- The user-recording UI component inspected here calls the browser recording hook; this inspection did not establish that the component writes to the Supabase `user_recordings` table.
+- The app's `/api/credits` route is a proxy to the external WAV provider's account credit endpoint, not learner HAYQ or subscription balance.
+
+### Persistence call path confirmed
+
+The inspected lesson page creates/reuses `nur_device_id` in localStorage and upserts one `lesson_completions` row per `device_id + lesson_id`. The current migration's RLS policies allow anonymous/authenticated table-wide reads and unrestricted inserts/updates, so the comment claiming device ownership is not enforced by those policies. A device ID stored in browser localStorage is also not a strong identity or authorization credential.
+
+### Scope boundary
+
+The repository audit is still source-level. We do not have verified access to the live Supabase schema, deployed migration history, production RLS configuration, or runtime environment. No database migration or application persistence behavior was changed. The next safe implementation step remains a compatibility design and test plan, not an immediate replacement of localStorage or the current device-completion path.

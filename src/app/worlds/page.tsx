@@ -61,6 +61,9 @@ const languageTiles: Tile[] = [
     },
     accent: "from-sky-500 to-cyan-400",
   },
+];
+
+const everydayTiles: Tile[] = [
   {
     href: "/user-dictionary",
     icon: Languages,
@@ -72,9 +75,6 @@ const languageTiles: Tile[] = [
     },
     accent: "from-pink-500 to-rose-400",
   },
-];
-
-const everydayTiles: Tile[] = [
   {
     href: "/curriculum",
     icon: Library,
@@ -143,7 +143,7 @@ const copy = {
     languages: "Լեզուներ",
     languagesDesc: "Սովորիր լեզու՝ բառապաշարի, քերականության, ընթերցանության և առօրյա հաղորդակցության միջոցով։",
     everyday: "Առօրյա հաղորդակցություն",
-    everydayDesc: "Մեկ ամբողջական բաժին՝ թեմատիկ դասերով, երկխոսություններով և դրանց համապատասխան բառապաշարով։",
+    everydayDesc: "Մեկ ամբողջական բաժին՝ թեմատիկ դասերով, երկխոսություններով և երկու բառարաններով՝ ընդհանուր ու անձնական։",
     practical: "Գործնական գիտելիքներ",
     practicalDesc: "Սովորիր կիրառական թեմաներ՝ հստակ բաժիններով և առաջադրանքներով։",
     pair: "Քո լեզվական զույգը",
@@ -161,7 +161,7 @@ const copy = {
     languages: "Languages",
     languagesDesc: "Learn through vocabulary, grammar, reading, and everyday communication.",
     everyday: "Everyday communication",
-    everydayDesc: "One connected section with themed lessons, matching dialogues, and related vocabulary.",
+    everydayDesc: "One connected section with themed lessons, matching dialogues, and both shared and personal dictionaries.",
     practical: "Practical knowledge",
     practicalDesc: "Explore useful real-world topics through focused sections and activities.",
     pair: "Your language pair",
@@ -179,7 +179,7 @@ const copy = {
     languages: "Языки",
     languagesDesc: "Изучай язык через лексику, грамматику, чтение и повседневное общение.",
     everyday: "Повседневное общение",
-    everydayDesc: "Единый раздел с тематическими уроками, диалогами и соответствующей лексикой.",
+    everydayDesc: "Единый раздел с тематическими уроками, диалогами и общим и личным словарями.",
     practical: "Практические знания",
     practicalDesc: "Изучай полезные темы в отдельных разделах с заданиями.",
     pair: "Твоя языковая пара",

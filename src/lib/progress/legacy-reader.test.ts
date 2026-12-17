@@ -79,4 +79,27 @@ describe("readLegacyProgressSnapshot", () => {
     expect(snapshot.stores.dictionaryViewPreferences).toEqual({ viewMode: "grid" });
   });
 
+  it("preserves onboarding, language-pair, and learning-mode preferences", () => {
+    const snapshot = readLegacyProgressSnapshot({
+      storage: makeStorage({
+        [LEGACY_PROGRESS_KEYS.languagePreference]: "hy",
+        [LEGACY_PROGRESS_KEYS.languageConfig]: '{"native":"hy","learning":"en","pair":"hy-en","completed":true}',
+        [LEGACY_PROGRESS_KEYS.dailyGoalPreference]: "15",
+        [LEGACY_PROGRESS_KEYS.onboardingComplete]: "true",
+        [LEGACY_PROGRESS_KEYS.learningMode]: "professional",
+      }),
+    });
+
+    expect(snapshot.stores.languagePreference).toBe("hy");
+    expect(snapshot.stores.languageConfig).toEqual({
+      native: "hy",
+      learning: "en",
+      pair: "hy-en",
+      completed: true,
+    });
+    expect(snapshot.stores.dailyGoalPreference).toBe(15);
+    expect(snapshot.stores.onboardingComplete).toBe(true);
+    expect(snapshot.stores.learningMode).toBe("professional");
+  });
+
 });

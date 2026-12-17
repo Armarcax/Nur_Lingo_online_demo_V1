@@ -194,6 +194,15 @@ export default function BottomNav({ showProfile = false }: BottomNavProps) {
           color: "from-blue-500 to-indigo-500",
         },
         {
+          href: "/world",
+          labelKey: "BottomNav_daily",
+          fallbackLabel: "Առօրյա ուսուցում",
+          descriptionKey: "BottomNav_daily_desc",
+          fallbackDescription: "Լեզվի կիրառական դասեր, թեմաներ և առաջադրանքներ",
+          icon: Sparkles,
+          color: "from-cyan-600 to-blue-500",
+        },
+        {
           href: "/grammar",
           labelKey: "BottomNav_grammar",
           fallbackLabel: "Քերականություն",
@@ -249,15 +258,6 @@ export default function BottomNav({ showProfile = false }: BottomNavProps) {
           fallbackDescription: "Լեզուներ և գործնական գիտելիքներ՝ մեկ վայրում",
           icon: Languages,
           color: "from-blue-600 to-cyan-500",
-        },
-        {
-          href: "/world",
-          labelKey: "BottomNav_daily",
-          fallbackLabel: "Առօրյա հաղորդակցություն",
-          descriptionKey: "BottomNav_daily_desc",
-          fallbackDescription: "Կենցաղային թեմաներ, երկխոսություններ և առաջադրանքներ",
-          icon: BookOpen,
-          color: "from-cyan-600 to-blue-500",
         },
         {
           href: "/world/qaghaqpashtpanutyun",

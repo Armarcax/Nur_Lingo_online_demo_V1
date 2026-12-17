@@ -65,6 +65,17 @@ const languageTiles: Tile[] = [
 
 const everydayTiles: Tile[] = [
   {
+    href: "/dictionary",
+    icon: Library,
+    title: { hy: "Բառարան", en: "Dictionary", ru: "Словарь" },
+    description: {
+      hy: "Եռալեզու ընդհանուր բառարան՝ բառերով, արտահայտություններով և օրինակներով",
+      en: "A trilingual reference dictionary of words, phrases, and examples",
+      ru: "Общий трёхъязычный словарь слов, выражений и примеров",
+    },
+    accent: "from-cyan-500 to-blue-400",
+  },
+  {
     href: "/user-dictionary",
     icon: Languages,
     title: { hy: "Իմ բառարանը", en: "My dictionary", ru: "Мой словарь" },
@@ -143,7 +154,7 @@ const copy = {
     languages: "Լեզուներ",
     languagesDesc: "Սովորիր լեզու՝ բառապաշարի, քերականության, ընթերցանության և առօրյա հաղորդակցության միջոցով։",
     everyday: "Առօրյա հաղորդակցություն",
-    everydayDesc: "Մեկ ամբողջական բաժին՝ թեմատիկ դասերով, երկխոսություններով և երկու բառարաններով՝ ընդհանուր ու անձնական։",
+    everydayDesc: "Մեկ ամբողջական բաժին՝ թեմատիկ դասերով, երկխոսություններով, ընդհանուր ու թեմատիկ բառարաններով և անձնական բառապաշարով։",
     practical: "Գործնական գիտելիքներ",
     practicalDesc: "Սովորիր կիրառական թեմաներ՝ հստակ բաժիններով և առաջադրանքներով։",
     pair: "Քո լեզվական զույգը",
@@ -161,7 +172,7 @@ const copy = {
     languages: "Languages",
     languagesDesc: "Learn through vocabulary, grammar, reading, and everyday communication.",
     everyday: "Everyday communication",
-    everydayDesc: "One connected section with themed lessons, matching dialogues, and both shared and personal dictionaries.",
+    everydayDesc: "One connected section with themed lessons, matching dialogues, a general and a themed dictionary, and personal vocabulary.",
     practical: "Practical knowledge",
     practicalDesc: "Explore useful real-world topics through focused sections and activities.",
     pair: "Your language pair",
@@ -179,7 +190,7 @@ const copy = {
     languages: "Языки",
     languagesDesc: "Изучай язык через лексику, грамматику, чтение и повседневное общение.",
     everyday: "Повседневное общение",
-    everydayDesc: "Единый раздел с тематическими уроками, диалогами и общим и личным словарями.",
+    everydayDesc: "Единый раздел с тематическими уроками, диалогами, общим и тематическим словарями и личной лексикой.",
     practical: "Практические знания",
     practicalDesc: "Изучай полезные темы в отдельных разделах с заданиями.",
     pair: "Твоя языковая пара",

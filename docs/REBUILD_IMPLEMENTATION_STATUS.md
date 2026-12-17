@@ -64,3 +64,17 @@ No dedicated subscription, billing, premium, or pricing route/file was found in 
 - Do not deploy it to the live site.
 - Do not delete existing content, audio assets, learning routes, or progress keys during the rebuild.
 - Do not claim authentication, subscription enforcement, cloud sync, or test/build success until verified.
+
+
+## Latest audit checkpoint — progress and rewards
+
+**Audit documentation commit:** `7365e03545575587848cadc92a9c717f18e28d1d`
+
+The data inventory now also records:
+- the `nur_lingo_seeds_v4` reward store and its daily XP/quest companion keys;
+- world completion being derived from crown levels;
+- the local lesson-completion flow and its best-effort Supabase write;
+- the development `nurlingo_unlock_all` flag writing crown values;
+- why local rewards and client-submitted completion values cannot serve as trusted account/premium authority.
+
+**Important:** this is still an audit/documentation milestone. No progress/reward runtime code has been refactored yet. No tests/build were run. The next source task is to trace the actual `saveCompletionToSupabase` implementation and all imports/callers, then map the existing migration policies against those writes before designing a backward-compatible persistence adapter.

@@ -161,3 +161,11 @@ Updated `src/app/worlds/page.tsx` to make the relationship explicit in the learn
 - Dialogues are no longer presented as a separate top-level language-learning category in the hub.
 
 The existing `/dialogues` route and its content remain intact. The bottom navigation's direct dialogue shortcut is retained for quick access; it is a shortcut, not a separate learning world. No dialogue content or route behavior was changed.
+
+## Navigation grouping update — core vocabulary
+
+- Moved the existing `/curriculum` entry (Հիմնական բառարան) from the general Languages card grid into the **Everyday communication** section.
+- Everyday communication now contains three connected parts: themed everyday lessons (`/world`), dialogues (`/dialogues`), and core thematic vocabulary (`/curriculum`).
+- Updated the Armenian, English, and Russian section descriptions to make the lessons, dialogues, and vocabulary feel like one coherent learning path.
+- The route and existing curriculum content were preserved; this is a navigation/grouping change only.
+- No tests or production deployment were run as part of this change.

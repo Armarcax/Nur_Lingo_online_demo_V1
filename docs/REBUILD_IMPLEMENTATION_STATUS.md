@@ -180,3 +180,10 @@ The existing `/dialogues` route and its content remain intact. The bottom naviga
 - Hardened lesson completion persistence in `src/app/learn/page.tsx`: it now checks `isSupabaseAvailable` before calling the fallback-capable client. When Supabase credentials are absent, the app no longer makes a non-persistent mock write that looks successful.
 - These changes do not rename or remove existing progress keys and do not change the local rewards/crown calculation.
 - Test files were added but have not been executed in this remote GitHub-only work session. Type-check/build status remains unverified.
+
+## Development unlock bypass isolation
+
+- The `/world` page previously rendered a lock/unlock-all control in every build. Enabling it wrote `nurlingo_unlock_all=true` and locally granted three-crown progress to the first ten `w1_lN` lessons.
+- The control, persisted flag read, and unlock override are now restricted to `NODE_ENV === "development"`. Production builds do not render the bypass control and do not apply the override.
+- Existing crown values already stored in a browser are intentionally not deleted or rewritten; doing so could erase legitimate user progress. This means previously granted local crowns cannot be distinguished from earned crowns without a separate reconciliation process.
+- This is a client-side development safeguard, not the final Premium access-control system. Production Premium entitlements still require server-side authorization.

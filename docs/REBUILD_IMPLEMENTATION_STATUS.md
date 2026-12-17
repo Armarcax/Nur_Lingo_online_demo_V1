@@ -171,3 +171,12 @@ The existing `/dialogues` route and its content remain intact. The bottom naviga
 - No tests or production deployment were run as part of this change.
 
 - Follow-up navigation update: moved `/user-dictionary` (Իմ բառարանը) into **Everyday communication** as well. The section now groups themed lessons, dialogues, the core thematic vocabulary (`/curriculum`), and the learner's personal dictionary (`/user-dictionary`). Updated HY/EN/RU descriptions. Existing routes, saved words, and dictionary storage were not changed.
+
+## Local progress reliability hardening
+
+- Hardened `src/lib/adaptive/mastery.ts`: malformed JSON no longer crashes learning pages; valid legacy mastery entries are retained; invalid entries are filtered from the in-memory result; the original raw value is preserved once under `nur_mastery_corrupt_backup_v1` before recovery can be overwritten by a later save.
+- Mastery scores are now checked for finite values and constrained to the supported 0–1 range. Browser storage failures do not crash the learning flow.
+- Added `src/lib/adaptive/mastery.test.ts` for legacy reads, corrupt JSON recovery, mixed valid/invalid entries, score validation, and due-word filtering.
+- Hardened lesson completion persistence in `src/app/learn/page.tsx`: it now checks `isSupabaseAvailable` before calling the fallback-capable client. When Supabase credentials are absent, the app no longer makes a non-persistent mock write that looks successful.
+- These changes do not rename or remove existing progress keys and do not change the local rewards/crown calculation.
+- Test files were added but have not been executed in this remote GitHub-only work session. Type-check/build status remains unverified.

@@ -148,3 +148,16 @@ Added `src/lib/progress/snapshot-validator.ts` and focused Vitest coverage.
 ### Newly confirmed compatibility risk
 
 The lesson page calls `saveCompletionToSupabase(...)` after locally awarding rewards and saving the crown. The Supabase client currently falls back to a mock whose write methods return success-shaped placeholders when environment variables are absent. This can make a non-persistent write look successful. Before integrating account sync, the client must expose an explicit unavailable state and callers must distinguish a real persisted write from the mock fallback. Do not change this behavior in isolation until all call sites and their user-facing error handling have been traced.
+
+## Everyday communication includes dialogues
+
+**Implementation commit:** `447700ec`
+
+Updated `src/app/worlds/page.tsx` to make the relationship explicit in the learning-world hub:
+
+- The everyday communication section now contains two connected entry points: themed everyday lessons (`/world`) and dialogues (`/dialogues`).
+- The dialogue description explicitly frames the conversations as aligned with everyday topics, vocabulary, and practical examples.
+- Both entry points are grouped under one everyday communication heading in Armenian, English, and Russian.
+- Dialogues are no longer presented as a separate top-level language-learning category in the hub.
+
+The existing `/dialogues` route and its content remain intact. The bottom navigation's direct dialogue shortcut is retained for quick access; it is a shortcut, not a separate learning world. No dialogue content or route behavior was changed.

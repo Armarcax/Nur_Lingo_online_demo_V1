@@ -205,6 +205,7 @@ export default function WorldPage() {
   const [quests, setQuests] = useState<Quest[]>([]);
   const [selectedUnit, setSelectedUnit] = useState<string | null>(null);
   const [unlockAllActive, setUnlockAllActive] = useState(false);
+  const canUseDevUnlock = process.env.NODE_ENV === "development";
   const [worldStats, setWorldStats] = useState<WorldStats | null>(null);
   
   const topRef = useRef<HTMLDivElement>(null);
@@ -228,11 +229,13 @@ export default function WorldPage() {
       } catch { setUnits([]); setAllLessons([]); }
       
       try { setQuests(loadQuests() || []); } catch { setQuests([]); }
-      try { if (localStorage.getItem("nurlingo_unlock_all") === "true") setUnlockAllActive(true); } catch {}
+      if (canUseDevUnlock) {
+        try { if (localStorage.getItem("nurlingo_unlock_all") === "true") setUnlockAllActive(true); } catch {}
+      }
 
       if (!localStorage.getItem("nur_lang_config")) { router.push("/onboarding"); return; }
     } catch (error) { setRewards(syncHearts()); }
-  }, [router]);
+  }, [router, canUseDevUnlock]);
 
   useEffect(() => {
     if (!rewards || !allLessons.length) return;
@@ -267,6 +270,7 @@ export default function WorldPage() {
   }, [showMessage, t]);
 
   const toggleUnlockAll = useCallback(() => {
+    if (!canUseDevUnlock) return;
     const newVal = !unlockAllActive;
     try { localStorage.setItem("nurlingo_unlock_all", String(newVal)); } catch {}
 
@@ -284,7 +288,7 @@ export default function WorldPage() {
     }
     setUnlockAllActive(newVal);
     showMessage(newVal ? "Բոլոր դասերը բացված են" : "Դասերը կողպված են", newVal ? "success" : "info");
-  }, [unlockAllActive, showMessage]);
+  }, [unlockAllActive, showMessage, canUseDevUnlock]);
 
   const filteredUnits = useMemo(() => selectedUnit ? units.filter(u => u.id === selectedUnit) : units, [units, selectedUnit]);
   const level = useMemo(() => (rewards ? hayqToLevel(rewards.totalHAYQ || 0) : null), [rewards]);
@@ -320,9 +324,11 @@ export default function WorldPage() {
               <Palette size={20} />
             </button>
             <ThemeToggle size="md" />
-            <button onClick={toggleUnlockAll} className={`p-2 rounded-xl backdrop-blur-sm border transition-all shadow-sm ${unlockAllActive ? "bg-amber-500/20 border-amber-500/30 text-amber-500" : "bg-white/40 dark:bg-gray-900/50 border-white/20 dark:border-white/5 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"}`} title={unlockAllActive ? "Կողպել դասերը" : "Բացել բոլոր դասերը"}>
+            {canUseDevUnlock && (
+              <button onClick={toggleUnlockAll} className={`p-2 rounded-xl backdrop-blur-sm border transition-all shadow-sm ${unlockAllActive ? "bg-amber-500/20 border-amber-500/30 text-amber-500" : "bg-white/40 dark:bg-gray-900/50 border-white/20 dark:border-white/5 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"}`} title={unlockAllActive ? "Կողպել դասերը" : "Բացել բոլոր դասերը"}>
               {unlockAllActive ? <Unlock size={20} /> : <Lock size={20} />}
             </button>
+            )}
           </div>
         </nav>
 
@@ -623,7 +629,7 @@ export default function WorldPage() {
                       crowns={rewards.crowns}
                       onStart={startLesson}
                       native={native}
-                      isUnlocked={unlockAllActive}
+                      isUnlocked={canUseDevUnlock && unlockAllActive}
                     />
                   </GlassCard>
                 );

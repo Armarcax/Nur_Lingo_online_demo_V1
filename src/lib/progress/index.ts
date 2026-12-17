@@ -13,3 +13,7 @@ export type {
   SnapshotDiagnostic,
   SnapshotValue,
 } from "./snapshot";
+export {
+  validateProgressSnapshot,
+  type SnapshotValidationResult,
+} from "./snapshot-validator";

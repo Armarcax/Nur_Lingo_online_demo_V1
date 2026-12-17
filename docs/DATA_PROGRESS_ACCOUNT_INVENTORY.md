@@ -302,3 +302,8 @@ This is a confirmed inventory of keys encountered in the inspected source files,
 - `src/lib/i18n/index.ts` defines all six language directions: `hy-en`, `en-hy`, `hy-ru`, `ru-hy`, `en-ru`, `ru-en`.
 - `src/lib/i18n/multilingual.ts` uses pair-aware lesson caching and pair-specific fallback lesson builders. Stable lesson IDs are reused across directions, so every sync key and completion record must include the language pair as well as lesson ID; current device completion upsert uses only `lesson_id`, which risks collisions if the same ID is completed in multiple language pairs.
 - `src/lib/content/worlds.ts` defines 10 themed worlds and 90 stable lesson IDs in the everyday-learning catalogue. Preserve those IDs when restructuring navigation or access tiers.
+
+### General dictionary route (`/dictionary`)
+- The general trilingual dictionary is separate from the themed curriculum (`/curriculum`) and personal dictionary (`/user-dictionary`). It contains vocabulary, phrases, and dialogue entries backed by `data/dictionaries/unified-dictionary.json`.
+- Its user-specific local state includes `nurlingo_dictionary_history`, `nurlingo_favorite_words`, and `nurlingo_view_preferences`. These three keys have now been added to the read-only legacy snapshot inventory and test coverage.
+- `nurlingo_selected_voice` is already tracked in the inventory. `nurlingo_wav_manifest` is a generated audio manifest, not treated as personal progress data.

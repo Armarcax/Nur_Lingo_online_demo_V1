@@ -54,4 +54,21 @@ describe("validateProgressSnapshot", () => {
       diagnostics: [{ key: "x", store: "not-a-store", status: "read" }],
     }).ok).toBe(false);
   });
+
+  it("rejects diagnostics whose storage key does not belong to the declared store", () => {
+    expect(validateProgressSnapshot({
+      ...validSnapshot,
+      diagnostics: [{ key: "wrong-key", store: "rewards", status: "read" }],
+    }).ok).toBe(false);
+  });
+
+  it("rejects duplicate diagnostics for the same legacy store", () => {
+    expect(validateProgressSnapshot({
+      ...validSnapshot,
+      diagnostics: [
+        ...validSnapshot.diagnostics,
+        { key: "nur_lingo_seeds_v4", store: "rewards", status: "missing" },
+      ],
+    }).ok).toBe(false);
+  });
 });

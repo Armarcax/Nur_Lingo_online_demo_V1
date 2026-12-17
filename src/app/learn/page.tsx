@@ -21,7 +21,7 @@ import {
 } from "@/lib/rewards/seeds";
 import { loadMastery, updateMastery } from "@/lib/adaptive/mastery";
 import { startSession, logEvent, summarizeSession, type LessonSession } from "@/lib/lessons/session-tracker";
-import { supabase } from "@/lib/supabase/client";
+import { supabase, isSupabaseAvailable } from "@/lib/supabase/client";
 import { GlassCard } from "@/components/ui/glass-card";
 import { useAudioManager } from "@/lib/hooks/useAudioManager";
 import { getWavClient, WavClient } from "@/lib/audio/WavClient";
@@ -1412,6 +1412,9 @@ function LearnInner() {
   const exitToWorld = useCallback(() => { stopRelaxMusic(); router.push("/world"); }, [router, stopRelaxMusic]);
 
   async function saveCompletionToSupabase(lessonId: string, accuracy: number, hayqEarned: number, crownLevel: number, durationMs: number) {
+    // The fallback mock client returns success-shaped placeholders but does not persist.
+    // Skip the write explicitly when Supabase is not configured.
+    if (!isSupabaseAvailable) return;
     try {
       const deviceId = getOrCreateDeviceId();
       await supabase.from("lesson_completions" as any).upsert({

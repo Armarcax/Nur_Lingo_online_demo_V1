@@ -338,3 +338,18 @@ The current personal dictionary page reads/writes the main words and favorites s
 
 This is a targeted source trace, not yet an exhaustive repository-wide enumeration of every browser-storage key. No localStorage keys were renamed or deleted, and no authentication, cloud-sync, database, or Premium behavior was introduced.
 
+### Legacy language-configuration compatibility keys
+
+A deeper inspection of `src/lib/i18n/index.ts` found four older split/unified keys that remain part of the fallback read path:
+
+- `nur_language_config` — older unified configuration object.
+- `nur_source_lang` — legacy native/source language.
+- `nur_target_lang` — legacy learning/target language.
+- `nur_lang_pair` — legacy direction pair.
+
+They have now also been added to the snapshot registry and covered by a compatibility-reader test. This is important because `loadLangConfig()` falls back from the current `nur_lang_config` object to these older values when the current object is missing or malformed. A backup must not preserve only the newest key while dropping the fallback state.
+
+### Curriculum progress writer status
+
+The current `src/app/curriculum/page.tsx` reads `nurlingo_lesson_progress` into page state but the inspected component does not write that key; it does write the view, favorites, and expanded-world preferences. Its actual progress writer or whether the key is legacy-only remains unconfirmed. Keep the key in the snapshot registry and do not infer that it is unused or safe to delete.
+

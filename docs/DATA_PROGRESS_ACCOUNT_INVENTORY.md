@@ -353,3 +353,25 @@ They have now also been added to the snapshot registry and covered by a compatib
 
 The current `src/app/curriculum/page.tsx` reads `nurlingo_lesson_progress` into page state but the inspected component does not write that key; it does write the view, favorites, and expanded-world preferences. Its actual progress writer or whether the key is legacy-only remains unconfirmed. Keep the key in the snapshot registry and do not infer that it is unused or safe to delete.
 
+## Dictionary media and backup trace — follow-up
+
+### Personal dictionary manifest and backup
+
+The personal dictionary page declares `nurlingo_user_manifest` and `nurlingo_dictionary_backup`, but the inspected page's active read/write flow does not currently use either key. The admin dictionary route does write `nurlingo_user_manifest` after saving the local user-word list. Manifest entries point to static per-language audio paths under `/audio/{hy,en,ru}_user/`; they are not themselves audio recordings.
+
+The backup key's writer and restore path remain unverified. It is retained in the legacy snapshot registry as parsed legacy data rather than treated as a proven, supported restore format. A future import/export feature must validate its schema and preview conflicts before replacing any current user dictionary data.
+
+### User voice recordings
+
+`src/lib/hooks/useAudioRecorder.ts` writes user-created recordings as data URLs in `userAudioRecordings` in browser localStorage. `src/lib/dictionary.ts` reads and writes that same key for playback and deletion. The earlier mismatch with a different recording key is already corrected in the current source.
+
+These recordings can be large and are personal media. They are intentionally excluded from the general progress snapshot; they must not be silently copied into account sync or uploaded as part of a routine progress migration. If recording portability is later implemented, it should be a separate explicit export/restore operation with size checks and clear user consent.
+
+### Curriculum page progress-key status
+
+A targeted read of `src/app/curriculum/page.tsx` confirms it reads `nurlingo_lesson_progress` but does not write it in that page. The same page actively persists only its view preferences, favorites, and expanded-world selection. Repository-wide ownership of the lesson-progress key remains unresolved, so the key stays preserved and must not be removed based on this partial trace.
+
+### New regression coverage
+
+A reader test now verifies that the personal dictionary manifest and backup values are preserved in the snapshot while `userAudioRecordings` and `nur_device_id` remain excluded. This is test code added to the branch; it has not yet been executed.
+

@@ -187,3 +187,5 @@ The existing `/dialogues` route and its content remain intact. The bottom naviga
 - The control, persisted flag read, and unlock override are now restricted to `NODE_ENV === "development"`. Production builds do not render the bypass control and do not apply the override.
 - Existing crown values already stored in a browser are intentionally not deleted or rewritten; doing so could erase legitimate user progress. This means previously granted local crowns cannot be distinguished from earned crowns without a separate reconciliation process.
 - This is a client-side development safeguard, not the final Premium access-control system. Production Premium entitlements still require server-side authorization.
+
+- Final dictionary grouping clarification: the standalone trilingual reference route `/dictionary` is also included in **Everyday communication**. It remains distinct from `/curriculum` (structured thematic/core vocabulary) and `/user-dictionary` (the learner's personal saved vocabulary). The section now exposes all three dictionary experiences alongside everyday lessons and dialogues; the underlying routes and data stores remain unchanged.

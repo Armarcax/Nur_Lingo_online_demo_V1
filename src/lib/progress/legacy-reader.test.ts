@@ -102,4 +102,23 @@ describe("readLegacyProgressSnapshot", () => {
     expect(snapshot.stores.learningMode).toBe("professional");
   });
 
+  it("preserves the older split language configuration keys", () => {
+    const snapshot = readLegacyProgressSnapshot({
+      storage: makeStorage({
+        [LEGACY_PROGRESS_KEYS.legacyLanguageConfig]: '{"native":"en","learning":"ru"}',
+        [LEGACY_PROGRESS_KEYS.legacyNativeLanguage]: "en",
+        [LEGACY_PROGRESS_KEYS.legacyLearningLanguage]: "ru",
+        [LEGACY_PROGRESS_KEYS.legacyLanguagePair]: "en-ru",
+      }),
+    });
+
+    expect(snapshot.stores.legacyLanguageConfig).toEqual({
+      native: "en",
+      learning: "ru",
+    });
+    expect(snapshot.stores.legacyNativeLanguage).toBe("en");
+    expect(snapshot.stores.legacyLearningLanguage).toBe("ru");
+    expect(snapshot.stores.legacyLanguagePair).toBe("en-ru");
+  });
+
 });

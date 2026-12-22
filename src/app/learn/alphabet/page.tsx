@@ -87,6 +87,20 @@ const UI_TEXT = {
   },
 };
 
+// ─── NURRI MASCOT (floating, top-right) ─────────────────────
+function NurriLetterA() {
+  return (
+    <div className="pointer-events-none fixed right-2 top-32 z-30 sm:right-6">
+      <img
+        src="/images/nuri/nuri_letter_A.png"
+        alt=""
+        aria-hidden="true"
+        className="h-16 w-16 object-contain animate-float sm:h-20 sm:w-20"
+      />
+    </div>
+  );
+}
+
 // ─── MAIN ─────────────────────────────────────────────────────────────
 
 export default function AlphabetLessonPage() {
@@ -360,7 +374,7 @@ export default function AlphabetLessonPage() {
       title={selectedAlphabet.title[native] || selectedAlphabet.title.en}
       subtitle={`${selectedAlphabet.letterCount} ${t_ui("letter_count")} · ${t_ui("subtitle")}`}
       icon={<span className="text-lg">{selectedAlphabet.icon}</span>}
-      backHref="/world"
+      backHref="/languages"
       maxWidth="4xl"
       actions={
         <StatPill
@@ -370,6 +384,9 @@ export default function AlphabetLessonPage() {
         />
       }
     >
+      {/* Letter A mascot - Nurrik */}
+      <NurriLetterA />
+
       {/* ─── ALPHABET HEADER CARD ─── */}
       <div className="flex justify-center mb-4">
         <div className="px-6 py-3 rounded-2xl border-2 border-white/20 dark:border-white/10 bg-white/40 dark:bg-gray-900/50 backdrop-blur-sm flex items-center gap-3">

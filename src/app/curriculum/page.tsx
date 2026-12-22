@@ -566,10 +566,11 @@ export default function CurriculumPage() {
 
   // ─── RENDER ───
   return (
-    <PageShell
+      <PageShell
       title={t("page_curriculum")}
       subtitle={`${stats.completedLessons}/${stats.totalLessons} · ${stats.overallProgress}%`}
       icon={<BookOpen size={20} />}
+      backHref="/languages"
       maxWidth="4xl"
       actions={
         <>
@@ -578,7 +579,6 @@ export default function CurriculumPage() {
             value={favorites.size}
             color="amber"
           />
-          <ThemeToggle />
         </>
       }
     >

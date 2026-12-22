@@ -1102,7 +1102,7 @@ function DialoguesContent() {
             value={favorites.size}
             color="amber"
           />
-          <ThemeToggle />
+          
         </>
       }
     >

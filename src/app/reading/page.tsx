@@ -19,6 +19,7 @@ import {
 import { GlassCard } from "@/components/ui/glass-card";
 import { loadLangConfig, type LangCode } from "@/lib/i18n/index";
 import { useAudioManager } from "@/lib/hooks/useAudioManager";
+import BottomNav from "@/components/BottomNav";
 import { getWavClient, WavClient } from "@/lib/audio/WavClient";
 import {
   PageShell,
@@ -255,7 +256,7 @@ export default function ReadingPage() {
         title={t_ui("title")}
         subtitle={t_ui("subtitle")}
         icon={<BookOpen size={20} />}
-        backHref="/world"
+        backHref="/languages"
         maxWidth="4xl"
         actions={
           <StatPill
@@ -369,6 +370,7 @@ export default function ReadingPage() {
             </AnimatePresence>
           </div>
         )}
+        <BottomNav />
       </PageShell>
     );
   }

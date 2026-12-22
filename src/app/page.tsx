@@ -22,6 +22,7 @@ import {
   Target,
   Settings,
   Languages,
+  Palette, 
   RotateCcw,
   Loader2,
   XCircle,
@@ -33,7 +34,6 @@ import type { LucideIcon } from "lucide-react";
 import Nuri, { NuriSpeech, type NuriMood } from "@/components/Nuri";
 import ThemeToggle from "@/components/ThemeToggle";
 import { NuriRain } from "@/components/NuriRain";
-import BottomNav from "@/components/BottomNav";
 import {
   syncHearts,
   loadQuests,
@@ -96,7 +96,7 @@ const LANG_BY_CODE: Record<LangCode, (typeof LANGUAGE_OPTIONS)[number]> =
 const MODULES: ModuleCard[] = [
   {
     id: "languages",
-    href: "/world",
+    href: "/languages",
     icon: Globe,
     titleKey: "onboarding_path_languages",
     descKey: "onboarding_path_languages_desc",
@@ -585,19 +585,7 @@ export default function HomePage() {
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={openSettingsModal}
-          className="p-2 rounded-full bg-white/10 dark:bg-white/10 backdrop-blur-sm border border-white/20 dark:border-white/10 hover:bg-white/20 transition-all"
-          aria-label={t("page_settings")}
-        >
-          <Settings
-            size={20}
-            className="text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition"
-          />
-        </button>
-
-        <ThemeToggle size="lg" />
+        
       </div>
 
       {/* MAIN CONTENT */}
@@ -624,38 +612,11 @@ export default function HomePage() {
 
         {/* TITLE */}
         <h1 className="text-5xl md:text-7xl font-black tracking-tighter mt-4 mb-1">
-          <span className="text-shimmer">NUR Lingo</span>
+          <span className="text-shimmer">{t("nurLingo")}</span>
         </h1>
         <p className="text-[var(--color-text-muted)] text-sm font-bold uppercase tracking-[0.3em] mb-6">
           {t("page_subtitle")}
         </p>
-
-        {/* ═══════════ ՀԻՄՆԱԿԱՆ ՈՒՍՈՒՑՈՒՄ (LEARN) HERO CTA ═══════════ */}
-        <div className="w-full max-w-md mb-4">
-          <Link
-            href="/learn"
-            className="group relative flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-red-600 via-red-500 to-amber-500 text-white shadow-xl hover:shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all overflow-hidden border border-white/20"
-          >
-            <div className="flex items-center gap-3.5 z-10">
-              <div className="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-white shadow-inner flex-shrink-0 group-hover:scale-110 transition-transform">
-                <GraduationCap size={26} strokeWidth={2.5} />
-              </div>
-              <div className="text-left">
-                <span className="text-xs uppercase font-extrabold tracking-wider text-red-100/90 block">
-                  {t("home_daily_lesson")}
-                </span>
-                <span className="text-base font-black tracking-tight block">
-                  {t("home_start_learning")}
-                </span>
-              </div>
-            </div>
-            <div className="z-10 w-9 h-9 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center text-white group-hover:translate-x-1 transition-transform">
-              <Sparkles size={18} />
-            </div>
-            {/* Shimmer reflection */}
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-          </Link>
-        </div>
 
         {/* 3 ԳԼԽԱՎՈՐ ՄՈԴՈՒԼՆԵՐԸ */}
         <div className="grid grid-cols-3 gap-3 w-full max-w-md mb-8">
@@ -744,6 +705,19 @@ export default function HomePage() {
             </div>
           </div>
         )}
+
+       {/* ═══════════ LANGUAGE SWITCHER ═══════════ */}
+        <button
+          type="button"
+          onClick={openSettingsModal}
+          className="w-full max-w-md mb-4 py-2.5 px-4 rounded-full bg-white/40 dark:bg-white/10 backdrop-blur-sm border border-white/20 dark:border-white/10 hover:bg-white/50 dark:hover:bg-white/20 transition-all flex items-center justify-center gap-2 text-xs font-bold text-[var(--color-text)] shadow-sm">
+          <Languages size={14} className="text-blue-500" />
+          <span>{t("page_languages")}</span>
+          <span className="opacity-30">·</span>
+          <span className="tracking-widest">
+            {currentNative.toUpperCase()} → {currentLearning.toUpperCase()}
+          </span>
+        </button>
 
         {/* FOOTER */}
         <p className="text-[var(--color-text-muted)] text-[10px] font-bold uppercase tracking-[0.2em] mt-8 opacity-40">
@@ -988,8 +962,6 @@ export default function HomePage() {
         </div>
       </Modal>
 
-      {/* ═══════════ BOTTOM NAVIGATION ═══════════ */}
-      <BottomNav />
     </main>
   );
 }

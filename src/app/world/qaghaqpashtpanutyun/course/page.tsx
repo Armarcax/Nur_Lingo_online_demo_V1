@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -126,6 +125,20 @@ function sanitizeForTTS(text: string): string {
     .replace(/[։»«]+/g, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+// ─── NURRI MASCOT (floating, top-right) ─────────────────────
+function NurriFirstAid() {
+  return (
+    <div className="pointer-events-none fixed right-2 top-32 z-30 sm:right-6">
+      <img
+        src="/images/nuri/nuri_first_aid.png"
+        alt=""
+        aria-hidden="true"
+        className="h-16 w-16 object-contain animate-float sm:h-20 sm:w-20"
+      />
+    </div>
+  );
 }
 
 export default function CivilProtectionCourse33Page() {
@@ -439,6 +452,9 @@ export default function CivilProtectionCourse33Page() {
       icon={<ShieldCheck className="h-6 w-6" />}
       backHref="/world/qaghaqpashtpanutyun"
     >
+      {/* First aid mascot - Nurrik */}
+      <NurriFirstAid />
+
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 pb-6">
 
         {/* Nurrik welcome */}

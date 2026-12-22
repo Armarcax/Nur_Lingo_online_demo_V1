@@ -67,8 +67,8 @@
     "page_overall_progress": "Ընդհանուր առաջընթաց",
     "page_daily_quests": "Օրվա Քվեստներ",
     "page_quest": "Քվեստ",
-    "page_seed_world": "Սերմերի աշխարհ",
-    "page_organic_learning": "Օրգանական ուսուցման ուղի",
+    "page_seed_world": "Առօրյա շփում",
+    "page_organic_learning": "Իրական կիրառություն",
     "page_results": "արդյունք",
     "page_all_unlocked": "ԲՈԼՈՐԸ ԲԱՑ Է",
     "page_all": "Բոլորը",
@@ -1274,7 +1274,13 @@
     "reading_subtitle": "Կարդա և սովորիր",
 
     "alphabet_title": "Այբուբեն",
-    "alphabet_subtitle": "Սովորիր տառերը"
+    "alphabet_subtitle": "Սովորիր տառերը",
+    "nurLingo": "Նուռ Լինգո",
+
+    "page_languages": "Լեզուներ",
+    "page_native_lang": "Մայրենի լեզու",
+    "page_learning_lang": "Սովորվող լեզու",
+    "page_reset_onboarding": "Վերականգնել Onboarding-ը"
   },
 
 
@@ -1348,8 +1354,8 @@
     "page_overall_progress": "Overall Progress",
     "page_daily_quests": "Daily Quests",
     "page_quest": "Quest",
-    "page_seed_world": "Seed World",
-    "page_organic_learning": "Organic learning path",
+    "page_seed_world": "Daily Communication",
+    "page_organic_learning": "Real practice",
     "page_results": "results",
     "page_all_unlocked": "ALL UNLOCKED",
     "page_all": "All",
@@ -2540,16 +2546,23 @@
     "grammar_practice_incorrect": "Incorrect.",
     "grammar_practice_correct_answer": "Correct answer:",
 
-    "grammar_armenian": "Армянская грамматика",
-    "grammar_english": "Английская грамматика",
-    "grammar_russian": "Русская грамматика",
-    "grammar_open_lessons": "Открыть уроки",
+    "grammar_armenian": "Armenian Grammar",
+    "grammar_english": "English Grammar",
+    "grammar_russian": "Russian Grammar",
+    "grammar_open_lessons": "Open Lessons",
 
-    "reading_title": "Чтение",
-    "reading_subtitle": "Читай и учись",
+    "reading_title": "Reading",
+    "reading_subtitle": "Read and Learn",
 
-    "alphabet_title": "Алфавит",
-    "alphabet_subtitle": "Изучай буквы"
+    "alphabet_title": "Alphabet",
+    "alphabet_subtitle": "Learn the Letters",
+    
+    "nurLingo": "Nur Lingo",
+
+    "page_languages": "Languages",
+    "page_native_lang": "Native language",
+    "page_learning_lang": "Learning language",
+    "page_reset_onboarding": "Reset onboarding"
   },
 
 
@@ -2623,8 +2636,8 @@
     "page_overall_progress": "Общий прогресс",
     "page_daily_quests": "Ежедневные квесты",
     "page_quest": "Квест",
-    "page_seed_world": "Мир семян",
-    "page_organic_learning": "Органический путь обучения",
+    "page_seed_world": "Ежедневное общение",
+    "page_organic_learning": "Реальная практика",
     "page_results": "результатов",
     "page_all_unlocked": "ВСЕ ОТКРЫТО",
     "page_all": "Все",
@@ -3815,15 +3828,22 @@
     "grammar_practice_incorrect": "Неправильно.",
     "grammar_practice_correct_answer": "Правильный ответ:",
 
-    "grammar_armenian": "Armenian Grammar",
-    "grammar_english": "English Grammar",
-    "grammar_russian": "Russian Grammar",
-    "grammar_open_lessons": "Open Lessons",
+    "grammar_armenian": "Армянская грамматика",
+    "grammar_english": "Английская грамматика",
+    "grammar_russian": "Русская грамматика",
+    "grammar_open_lessons": "Открыть уроки",
 
-    "reading_title": "Reading",
-    "reading_subtitle": "Read and Learn",
+    "reading_title": "Чтение",
+    "reading_subtitle": "Читай и учись",
 
-    "alphabet_title": "Alphabet",
-    "alphabet_subtitle": "Learn the Letters"
+    "alphabet_title": "Алфавит",
+    "alphabet_subtitle": "Изучай буквы",
+    
+    "nurLingo": "Нур Линго",
+
+    "page_languages": "Языки",
+    "page_native_lang": "Родной язык",
+    "page_learning_lang": "Изучаемый язык",
+    "page_reset_onboarding": "Сбросить онбординг"
     }
 }

@@ -943,9 +943,8 @@ export default function UserDictionaryPage() {
       <PageShell
         title={t("page_title")}
         icon={<BookOpen size={20} />}
-        backHref="/world"
+        backHref="/languages"
         maxWidth="4xl"
-        actions={<ThemeToggle />}
       >
         <LoadingState message={t("page_loading")} />
       </PageShell>
@@ -958,7 +957,7 @@ export default function UserDictionaryPage() {
       title={t("page_title")}
       subtitle={t("page__wordstats_total_", { total: wordStats.total })}
       icon={<BookOpen size={20} />}
-      backHref="/world"
+      backHref="/languages"
       maxWidth="4xl"
       actions={
         <>
@@ -967,7 +966,7 @@ export default function UserDictionaryPage() {
             value={favorites.size}
             color="amber"
           />
-          <ThemeToggle />
+        
         </>
       }
     >

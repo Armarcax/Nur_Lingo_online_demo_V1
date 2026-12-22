@@ -16,6 +16,20 @@ import { getWavClient } from "@/lib/audio/WavClient";
 
 type Finished = { correct: number; total: number; award: number };
 
+// ─── NURRI MASCOT (floating, top-right) ─────────────────────
+function NurriGasMask() {
+  return (
+    <div className="pointer-events-none fixed right-2 top-24 z-30 sm:right-6">
+      <img
+        src="/images/nuri/nuri_gas_mask.png"
+        alt=""
+        aria-hidden="true"
+        className="h-16 w-16 object-contain animate-float sm:h-20 sm:w-20"
+      />
+    </div>
+  );
+}
+
 function Sources({ q, lang }: { q: CPQuestion; lang: Lang }) {
   const ui = UI[lang];
   return (
@@ -203,6 +217,8 @@ export default function LessonPage() {
   if (finished) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center" style={{ background: "var(--color-bg)", color: "var(--color-text)" }}>
+        <NurriGasMask />
+
         <Nuri mood="excited" size={110} animate />
         <h1 className="text-2xl font-bold">{ui.done}</h1>
         <p style={{ color: "var(--color-muted)" }}>
@@ -222,6 +238,8 @@ export default function LessonPage() {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "var(--color-bg)", color: "var(--color-text)" }}>
+      <NurriGasMask />
+
       <div className="h-1 flag-stripe" />
 
       <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: "var(--color-border)" }}>

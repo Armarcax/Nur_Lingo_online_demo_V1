@@ -14,7 +14,7 @@ import {
   Dumbbell,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-
+import BottomNav from "@/components/BottomNav";
 import { loadLangConfig, type LangCode } from "@/lib/i18n/index";
 import { useAudioManager } from "@/lib/hooks/useAudioManager";
 import { getWavClient, WavClient } from "@/lib/audio/WavClient";
@@ -718,7 +718,7 @@ function VisualLessonsContent() {
       return;
     }
 
-    router.push("/world");
+    router.push("/languages");
   };
 
   if (!isLangLoaded) {
@@ -1001,7 +1001,9 @@ function VisualLessonsContent() {
           )}
         </AnimatePresence>
       </div>
+       <BottomNav />
     </div>
+    
   );
 }
 

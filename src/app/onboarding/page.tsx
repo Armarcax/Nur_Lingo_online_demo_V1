@@ -115,7 +115,7 @@ export default function OnboardingPage() {
       localStorage.setItem("nur_learning_mode", "amateur");
 
       await new Promise((r) => setTimeout(r, 400));
-      router.push("/world");
+      router.push("/");
     } catch (e) {
       console.error("Onboarding save error:", e);
       setIsLoading(false);
@@ -130,7 +130,7 @@ export default function OnboardingPage() {
 
       {/* ─── FIXED HEADER: Theme Toggle ─── */}
       <div className="fixed top-4 right-4 z-[100] flex items-center gap-2">
-        <ThemeToggle size="lg" />
+        
       </div>
 
       {/* ─── BACKGROUND DECORATIONS ─── */}

@@ -1,4 +1,3 @@
-
 // src/components/BottomNav.tsx
 "use client";
 
@@ -53,6 +52,22 @@ interface DrawerGroup {
 
 interface BottomNavProps {
   showProfile?: boolean;
+}
+
+// Pages where only Home + More are shown (reduced mode).
+const REDUCED_NAV_PATHS = [
+  "/world/qaghaqpashtpanutyun",
+  "/drive-test",
+  "/grammar",
+  "/reading",
+  "/learn/alphabet",
+];
+
+function isReducedNav(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return REDUCED_NAV_PATHS.some(
+    (prefix) => pathname === prefix || pathname.startsWith(prefix + "/")
+  );
 }
 
 export default function BottomNav({ showProfile = false }: BottomNavProps) {
@@ -159,12 +174,19 @@ export default function BottomNav({ showProfile = false }: BottomNavProps) {
       fallbackLabel: "Գլխավոր",
       icon: Home,
     },
-    {
-      href: "/learn",
-      labelKey: "BottomNav_learn",
-      fallbackLabel: "Դասեր",
-      icon: GraduationCap,
-    },
+    pathname?.startsWith("/world")
+      ? {
+          href: "/curriculum",
+          labelKey: "BottomNav_curriculum",
+          fallbackLabel: "Ծրագիր",
+          icon: LayoutGrid,
+        }
+      : {
+          href: "/learn",
+          labelKey: "BottomNav_learn",
+          fallbackLabel: "Դասեր",
+          icon: GraduationCap,
+        },
     {
       href: "/dictionary",
       labelKey: "BottomNav_dict",
@@ -178,6 +200,12 @@ export default function BottomNav({ showProfile = false }: BottomNavProps) {
       icon: Sparkles,
     },
   ];
+
+  // Reduced mode: only Home
+  const reducedNav = isReducedNav(pathname);
+  const visibleTabs: NavTab[] = reducedNav
+    ? primaryTabs.filter((tab) => tab.href === "/")
+    : primaryTabs;
 
   // Բոլոր բաժինները՝ խմբավորված Drawer-ի մեջ
   const drawerGroups: DrawerGroup[] = [
@@ -348,7 +376,7 @@ export default function BottomNav({ showProfile = false }: BottomNavProps) {
         <div className="relative mx-3 mb-3 md:mx-auto md:max-w-xl pointer-events-auto">
           <div className="rounded-2xl px-2 py-2 shadow-2xl border border-white/20 dark:border-white/10 bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl">
             <div className="flex items-center justify-around gap-1">
-              {primaryTabs.map((tab) => {
+              {visibleTabs.map((tab) => {
                 const active = isActive(tab.href);
                 const Icon = tab.icon;
                 const label = safeT(tab.labelKey, tab.fallbackLabel);

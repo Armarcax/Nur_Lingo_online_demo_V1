@@ -15,6 +15,7 @@ import {
 import ThemeToggle from "@/components/ThemeToggle";
 import { SnakePath, type SnakeNode } from "@/components/SnakePath";
 import { PageShell, StatPill } from "@/components/layout";
+import BottomNav from "@/components/BottomNav";
 
 import {
   CP,
@@ -114,7 +115,7 @@ export default function CivilProtectionPage() {
       title={ui.pageTitle}
       subtitle={`${CP.stats.lessons} ${ui.lessonWord} · ${CP.stats.questions} ${ui.questionWord}`}
       icon={<Shield size={20} />}
-      backHref="/world"
+      backHref="/"
       maxWidth="4xl"
       actions={
         <>
@@ -141,10 +142,19 @@ export default function CivilProtectionPage() {
             color="emerald"
           />
 
-          <ThemeToggle />
+          
         </>
       }
     >
+      {/* Civil defense mascot - Nurrik */}
+      <div className="pointer-events-none fixed right-2 top-32 z-30 sm:right-6">
+        <img
+          src="/images/nuri/nuri_safety.png"
+          alt=""
+          aria-hidden="true"
+          className="h-16 w-16 object-contain animate-float sm:h-20 sm:w-20"
+        />
+      </div>
       {/* Armenian flag stripe */}
       <div className="h-1.5 flag-stripe rounded-full mb-5" />
 
@@ -325,6 +335,7 @@ export default function CivilProtectionPage() {
           })}
         </div>
       </div>
+      <BottomNav />
     </PageShell>
   );
 }

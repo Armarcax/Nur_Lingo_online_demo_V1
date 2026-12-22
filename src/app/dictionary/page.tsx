@@ -743,13 +743,14 @@ export default function DictionaryPage() {
     filterOption !== "all" || sortOption !== "default" || searchQuery !== "";
 
   // ─── LOADING ───
-  if (isLoadingData) {
+      if (isLoadingData) {
     return (
       <PageShell
         title={t("page_dictionary")}
         icon={<BookOpen size={20} />}
+        backHref="/languages"
         maxWidth="4xl"
-        actions={<ThemeToggle />}
+        
       >
         <LoadingState message={t("page_loading")} />
       </PageShell>
@@ -758,10 +759,11 @@ export default function DictionaryPage() {
 
   // ─── MAIN ───
   return (
-    <PageShell
+        <PageShell
       title={t("page_dictionary")}
       subtitle={t("page_words_total", { total: vocab.length })}
       icon={<BookOpen size={20} />}
+      backHref="/languages"
       maxWidth="4xl"
       actions={
         <>
@@ -770,7 +772,7 @@ export default function DictionaryPage() {
             value={filteredVocab.length}
             color="blue"
           />
-          <ThemeToggle />
+         
         </>
       }
     >

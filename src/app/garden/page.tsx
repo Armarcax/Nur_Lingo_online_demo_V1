@@ -1,3 +1,4 @@
+
 // src/app/garden/page.tsx
 "use client";
 
@@ -513,7 +514,6 @@ export default function GardenPage() {
             color="red"
           />
 
-          <ThemeToggle />
         </>
       }
     >

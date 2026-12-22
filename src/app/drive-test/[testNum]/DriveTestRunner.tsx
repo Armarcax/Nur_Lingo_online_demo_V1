@@ -45,7 +45,6 @@ const LABELS = {
     nuriBad: "📖 Մի քիչ էլ պարապենք",
     hayqEarned: "HAYQ վաստակած",
     notFound: "Թեստ չի գտնվել",
-    // ✅ NEW
     mistakesTitle: "📋 Սխալների վերանայում",
     mistakesSubtitle: "Այս հարցերում սխալվել ես — վերանայենք միասին",
     yourAnswer: "Քո պատասխանը",
@@ -110,6 +109,20 @@ interface MistakeRecord {
   question: DriveQuestion;
   userAnswer: string;
   index: number;
+}
+
+// ─── NURRI MASCOT (floating, top-right) ─────────────────────
+function NurriRoadSign() {
+  return (
+    <div className="pointer-events-none fixed right-2 top-24 z-30 sm:right-6">
+      <img
+        src="/images/nuri/nuri_road_sign.png"
+        alt=""
+        aria-hidden="true"
+        className="h-16 w-16 object-contain animate-float sm:h-20 sm:w-20"
+      />
+    </div>
+  );
 }
 
 export default function DriveTestRunner() {
@@ -278,6 +291,8 @@ export default function DriveTestRunner() {
   if (showingMistakes && mistakes.length > 0) {
     return (
       <div className="min-h-screen bg-transparent pb-24">
+        <NurriRoadSign />
+
         <div className="container-main py-6 max-w-3xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: -10 }}
@@ -398,6 +413,8 @@ export default function DriveTestRunner() {
 
     return (
       <div className="min-h-screen flex flex-col bg-transparent pb-24">
+        <NurriRoadSign />
+
         <div className="container-main py-6 flex-1 flex flex-col items-center justify-center">
           <motion.div
             initial={{ scale: 0.6, opacity: 0 }}
@@ -511,6 +528,8 @@ export default function DriveTestRunner() {
 
   return (
     <div className="min-h-screen bg-transparent pb-24">
+      <NurriRoadSign />
+
       <header className="sticky top-0 z-40 bg-white/60 dark:bg-gray-900/60 backdrop-blur-xl border-b border-white/20 dark:border-white/10">
         <div className="container-main py-3">
           <div className="flex items-center justify-between">
@@ -542,7 +561,6 @@ export default function DriveTestRunner() {
                 </p>
               </div>
             </div>
-            <ThemeToggle />
           </div>
 
           <div className="mt-2 w-full h-1.5 rounded-full bg-white/20 dark:bg-white/10 overflow-hidden">

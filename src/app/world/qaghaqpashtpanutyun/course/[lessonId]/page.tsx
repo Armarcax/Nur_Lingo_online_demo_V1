@@ -201,6 +201,20 @@ function getLines(
     : [];
 }
 
+// ─── NURRI MASCOT (floating, top-right) ─────────────────────
+function NurriListening() {
+  return (
+    <div className="pointer-events-none fixed right-2 top-32 z-30 sm:right-6">
+      <img
+        src="/images/nuri/nuri-listening.png"
+        alt=""
+        aria-hidden="true"
+        className="h-16 w-16 object-contain animate-float sm:h-20 sm:w-20"
+      />
+    </div>
+  );
+}
+
 /**
  * Ձայնային կոճակ։
  * Հայերեն՝ WAV / Ani։
@@ -662,6 +676,9 @@ export default function CivilProtectionCourse33LessonPage() {
       backHref="/world/qaghaqpashtpanutyun/course"
       maxWidth="5xl"
     >
+      {/* Listening mascot - Nurrik */}
+      <NurriListening />
+
       <div className="mx-auto flex w-full flex-col gap-6 pb-6">
 
         {/* Lesson heading */}

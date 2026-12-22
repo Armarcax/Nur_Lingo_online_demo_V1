@@ -8,6 +8,7 @@ import { Car, Trophy, BookOpen, Target } from "lucide-react";
 import Nuri, { NuriSpeech } from "@/components/Nuri";
 import ThemeToggle from "@/components/ThemeToggle";
 import { SnakePath, type SnakeNode } from "@/components/SnakePath";
+import BottomNav from "@/components/BottomNav";
 import {
   PageShell,
   PageTabs,
@@ -150,7 +151,7 @@ export default function DriveTestPage() {
       title={L.title}
       subtitle={L.subtitle}
       icon={<Car size={20} />}
-      backHref="/world"
+      backHref="/"
       maxWidth="4xl"
       actions={
         <>
@@ -160,11 +161,20 @@ export default function DriveTestPage() {
             label={L.completedCount}
             color="amber"
           />
-          <ThemeToggle />
+          
         </>
       }
     >
-      {/* ─── NURI HERO ─── */}
+      {/* Driving mascot - Nurrik */}
+      <div className="pointer-events-none fixed right-2 top-32 z-30 sm:right-6">
+        <img
+          src="/images/nuri/nuri_steering_wheel.png"
+          alt=""
+          aria-hidden="true"
+          className="h-16 w-16 object-contain animate-float sm:h-20 sm:w-20"
+        />
+      </div>
+
       <div className="flex items-center gap-3 mb-5">
         <Nuri mood={completedCount > 0 ? "happy" : "idle"} size={56} />
         <div className="flex-1 min-w-0">
@@ -235,6 +245,7 @@ export default function DriveTestPage() {
           })}
         </div>
       )}
+       <BottomNav />
     </PageShell>
   );
 }

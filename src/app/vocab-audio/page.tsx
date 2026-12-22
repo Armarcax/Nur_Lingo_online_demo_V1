@@ -635,7 +635,7 @@ export default function VocabAudioPage() {
               mood={nuriMood}
             />
           </div>
-          <ThemeToggle />
+          
         </div>
 
         {/* ─── HEADER ─── */}

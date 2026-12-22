@@ -1,3 +1,4 @@
+// src/app/world/qaghaqpashtpanutyun/course/page.tsx
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -31,7 +32,7 @@ import {
 
 import type { Lang } from "@/lib/content/modules/civil-protection";
 
-import { loadLangConfig } from "@/lib/i18n/index";
+import { useI18n } from "@/hooks/useI18n";
 import { useAudioManager } from "@/lib/hooks/useAudioManager";
 import { getWavClient, type WavClient } from "@/lib/audio/WavClient";
 
@@ -143,10 +144,10 @@ function NurriFirstAid() {
 
 export default function CivilProtectionCourse33Page() {
   const router = useRouter();
+  const { locale } = useI18n();
 
   const [course, setCourse] = useState<Course33Data | null>(null);
   const [progress, setProgress] = useState<Course33Progress>({});
-  const [lang, setLang] = useState<Lang>("hy");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -158,10 +159,11 @@ export default function CivilProtectionCourse33Page() {
 
   const { stop, isPlaying } = useAudioManager();
 
+  const lang: Lang = isLang(locale) ? locale : "hy";
   const t = TEXT[lang];
 
   // --------------------------------------------------
-  // Load native language, course and progress
+  // Load course and progress
   // --------------------------------------------------
 
   const loadPageData = useCallback(async () => {
@@ -169,15 +171,9 @@ export default function CivilProtectionCourse33Page() {
     setError("");
 
     try {
-      const config = loadLangConfig();
-      const nativeLanguage = isLang(config?.native)
-        ? config.native
-        : "hy";
-
       const savedProgress = loadCourse33Progress();
       const loadedCourse = await loadCourse33();
 
-      setLang(nativeLanguage);
       setProgress(savedProgress);
       setCourse(loadedCourse);
     } catch (err) {
@@ -211,7 +207,7 @@ export default function CivilProtectionCourse33Page() {
   }, []);
 
   // --------------------------------------------------
-  // Browser speech synthesis fallback
+  // Female voice selection (browser Speech Synthesis)
   // --------------------------------------------------
 
   const playAudioWithFemaleVoice = useCallback(
@@ -242,12 +238,74 @@ export default function CivilProtectionCourse33Page() {
 
         const voices = window.speechSynthesis.getVoices();
 
-        const voice = voices.find((item) =>
-          item.lang.toLowerCase().startsWith(language)
-        );
+        const femaleVoiceNames = [
+          "Samantha",
+          "Google UK English Female",
+          "Karen",
+          "Zira",
+          "Alice",
+          "Victoria",
+          "Emma",
+          "Susan",
+          "Tessa",
+          "Google русский",
+          "Anna",
+          "Elena",
+          "Katya",
+          "Marina",
+          "Natalia",
+          "Alena",
+          "Ani",
+          "Google Հայերեն",
+          "Armine",
+          "Lusine",
+        ];
 
-        if (voice) {
-          utterance.voice = voice;
+        let selected: SpeechSynthesisVoice | null = null;
+
+        for (const name of femaleVoiceNames) {
+          const found = voices.find(
+            (v) =>
+              v.lang.startsWith(language) &&
+              v.name.toLowerCase() === name.toLowerCase()
+          );
+          if (found) {
+            selected = found;
+            break;
+          }
+        }
+
+        if (!selected) {
+          for (const name of femaleVoiceNames) {
+            const found = voices.find(
+              (v) =>
+                v.lang.startsWith(language) &&
+                v.name.toLowerCase().includes(name.toLowerCase())
+            );
+            if (found) {
+              selected = found;
+              break;
+            }
+          }
+        }
+
+        if (!selected) {
+          selected =
+            voices.find(
+              (v) =>
+                v.lang.startsWith(language) &&
+                (v.name.toLowerCase().includes("female") ||
+                  v.name.toLowerCase().includes("samantha") ||
+                  v.name.toLowerCase().includes("zira") ||
+                  v.name.toLowerCase().includes("karen") ||
+                  v.name.toLowerCase().includes("anna"))
+            ) ?? null;
+        }
+
+        if (selected) {
+          utterance.voice = selected;
+        } else {
+          utterance.pitch = 1.5;
         }
 
         utterance.onend = () => resolve();
@@ -263,8 +321,8 @@ export default function CivilProtectionCourse33Page() {
 
   // --------------------------------------------------
   // Main audio handler
-  // Armenian: WAV / Ani
-  // English and Russian: Browser Speech Synthesis
+  // Armenian: WAV / Ani (female)
+  // English and Russian: Browser female voice TTS
   // --------------------------------------------------
 
   const handleSpeak = useCallback(
@@ -297,7 +355,7 @@ export default function CivilProtectionCourse33Page() {
           }
         }
 
-        // English and Russian use browser speech synthesis.
+        // English and Russian use browser female speech synthesis.
         await playAudioWithFemaleVoice(cleanText, lang);
       } catch (err) {
         console.warn("Audio playback error:", err);

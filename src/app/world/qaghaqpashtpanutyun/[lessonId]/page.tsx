@@ -8,13 +8,18 @@ import { Volume2 } from "lucide-react";
 import Nuri from "@/components/Nuri";
 import type { NuriMood } from "@/components/Nuri";
 import {
-  UI, LANG_META, getLesson, getQuestion, buildOptions,
-  loadContentLang, saveContentLang, loadMode, saveMode, saveResult,
+  UI, getLesson, getQuestion, buildOptions,
+  loadMode, saveMode, saveResult,
   type Lang, type Mode, type CPQuestion,
 } from "@/lib/content/modules/civil-protection";
 import { getWavClient } from "@/lib/audio/WavClient";
+import { useI18n } from "@/hooks/useI18n";
 
 type Finished = { correct: number; total: number; award: number };
+
+function isLang(value: unknown): value is Lang {
+  return value === "hy" || value === "en" || value === "ru";
+}
 
 // ─── NURRI MASCOT (floating, top-right) ─────────────────────
 function NurriGasMask() {
@@ -50,6 +55,116 @@ function Sources({ q, lang }: { q: CPQuestion; lang: Lang }) {
   );
 }
 
+// ─── FEMALE VOICE AUDIO ──────────────────────────────────────
+function playAudioWithFemaleVoice(
+  text: string,
+  lang: Lang
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (
+      typeof window === "undefined" ||
+      !window.speechSynthesis
+    ) {
+      reject(new Error("Speech synthesis not supported"));
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+
+    utterance.lang =
+      lang === "en"
+        ? "en-US"
+        : lang === "ru"
+          ? "ru-RU"
+          : "hy-AM";
+
+    utterance.rate = lang === "hy" ? 1.2 : 1.0;
+    utterance.pitch = 1.2;
+    utterance.volume = 1.0;
+
+    const voices = window.speechSynthesis.getVoices();
+
+    const femaleVoiceNames = [
+      "Samantha",
+      "Google UK English Female",
+      "Karen",
+      "Zira",
+      "Alice",
+      "Victoria",
+      "Emma",
+      "Susan",
+      "Tessa",
+      "Google русский",
+      "Anna",
+      "Elena",
+      "Katya",
+      "Marina",
+      "Natalia",
+      "Alena",
+      "Ani",
+      "Google Հայերեն",
+      "Armine",
+      "Lusine",
+    ];
+
+    let selected: SpeechSynthesisVoice | null = null;
+
+    for (const name of femaleVoiceNames) {
+      const found = voices.find(
+        (v) =>
+          v.lang.startsWith(lang) &&
+          v.name.toLowerCase() === name.toLowerCase()
+      );
+      if (found) {
+        selected = found;
+        break;
+      }
+    }
+
+    if (!selected) {
+      for (const name of femaleVoiceNames) {
+        const found = voices.find(
+          (v) =>
+            v.lang.startsWith(lang) &&
+            v.name.toLowerCase().includes(name.toLowerCase())
+        );
+        if (found) {
+          selected = found;
+          break;
+        }
+      }
+    }
+
+    if (!selected) {
+      selected =
+        voices.find(
+          (v) =>
+            v.lang.startsWith(lang) &&
+            (v.name.toLowerCase().includes("female") ||
+              v.name.toLowerCase().includes("samantha") ||
+              v.name.toLowerCase().includes("zira") ||
+              v.name.toLowerCase().includes("karen") ||
+              v.name.toLowerCase().includes("anna"))
+        ) ?? null;
+    }
+
+    if (selected) {
+      utterance.voice = selected;
+    } else {
+      utterance.pitch = 1.5;
+    }
+
+    utterance.onend = () => resolve();
+
+    utterance.onerror = (event) => {
+      reject(event);
+    };
+
+    window.speechSynthesis.speak(utterance);
+  });
+}
 
 /** Միասնական ձայնային կոճակ՝ հարցերի, պատասխանների և քարտերի համար։ */
 function SpeakButton({ text, lang }: { text: string; lang: Lang }) {
@@ -77,11 +192,11 @@ function SpeakButton({ text, lang }: { text: string; lang: Lang }) {
       }
     }
 
-    // Անգլերեն և ռուսերեն՝ browser Speech Synthesis-ով։
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      const utterance = new SpeechSynthesisUtterance(cleanText);
-      utterance.lang = lang === "en" ? "en-US" : lang === "ru" ? "ru-RU" : "hy-AM";
-      window.speechSynthesis.speak(utterance);
+    // Անգլերեն և ռուսերեն՝ կանացի ձայնով browser TTS։
+    try {
+      await playAudioWithFemaleVoice(cleanText, lang);
+    } catch (error) {
+      console.warn("TTS playback error:", error);
     }
   }
 
@@ -110,7 +225,9 @@ export default function LessonPage() {
   const lessonId = params?.lessonId ?? "";
   const found = useMemo(() => getLesson(lessonId), [lessonId]);
 
-  const [lang, setLang] = useState<Lang>("hy");
+  const { locale } = useI18n();
+  const lang: Lang = isLang(locale) ? locale : "hy";
+
   const [mode, setMode] = useState<Mode>("quiz");
   const [queue, setQueue] = useState<number[]>([]);
   const [pos, setPos] = useState(0);
@@ -135,7 +252,6 @@ export default function LessonPage() {
   }, [found]);
 
   useEffect(() => {
-    setLang(loadContentLang());
     setMode(loadMode());
     reset();
   }, [reset]);
@@ -155,11 +271,6 @@ export default function LessonPage() {
   }
 
   const total = found.lesson.questionIds.length;
-
-  const changeLang = (l: Lang) => {
-    setLang(l);
-    saveContentLang(l);
-  };
 
   const changeMode = (m: Mode) => {
     if (m === mode) return;
@@ -246,14 +357,6 @@ export default function LessonPage() {
         <Link href="/world/qaghaqpashtpanutyun" aria-label={ui.back} className="text-xl" style={{ color: "var(--color-muted)" }}>✕</Link>
         <div className="flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: "var(--color-border)" }}>
           <motion.div className="h-full rounded-full" style={{ background: "linear-gradient(90deg,var(--hy-red),var(--hy-orange))" }} animate={{ width: `${progress}%` }} />
-        </div>
-        <div className="flex gap-1">
-          {LANG_META.map((m) => (
-            <button key={m.code} onClick={() => changeLang(m.code)} aria-pressed={lang === m.code} className="w-8 h-8 rounded-lg text-base"
-              style={{ border: `1px solid ${lang === m.code ? "var(--hy-red)" : "var(--color-border)"}` }}>
-              {m.flag}
-            </button>
-          ))}
         </div>
       </div>
 

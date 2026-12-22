@@ -26,7 +26,6 @@ import Nuri from "@/components/Nuri";
 import {
   COURSE33_PASS_PERCENT,
   loadCourse33,
-  loadCourse33Language,
   loadCourse33Progress,
   getCourse33LessonResult,
   saveCourse33Result,
@@ -37,6 +36,7 @@ import {
 
 import { getWavClient } from "@/lib/audio/WavClient";
 import type { Lang } from "@/lib/content/modules/civil-protection";
+import { useI18n } from "@/hooks/useI18n";
 
 const TEXT = {
   hy: {
@@ -183,6 +183,10 @@ type AttemptSummary = {
   passed: boolean;
 };
 
+function isLang(value: unknown): value is Lang {
+  return value === "hy" || value === "en" || value === "ru";
+}
+
 function getText(
   value: Record<Lang, string> | undefined,
   lang: Lang
@@ -215,10 +219,121 @@ function NurriListening() {
   );
 }
 
+// ─── FEMALE VOICE AUDIO ──────────────────────────────────────
+function playAudioWithFemaleVoice(
+  text: string,
+  lang: Lang
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (
+      typeof window === "undefined" ||
+      !window.speechSynthesis
+    ) {
+      reject(new Error("Speech synthesis not supported"));
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+
+    utterance.lang =
+      lang === "en"
+        ? "en-US"
+        : lang === "ru"
+          ? "ru-RU"
+          : "hy-AM";
+
+    utterance.rate = lang === "hy" ? 1.2 : 1.0;
+    utterance.pitch = 1.2;
+    utterance.volume = 1.0;
+
+    const voices = window.speechSynthesis.getVoices();
+
+    const femaleVoiceNames = [
+      "Samantha",
+      "Google UK English Female",
+      "Karen",
+      "Zira",
+      "Alice",
+      "Victoria",
+      "Emma",
+      "Susan",
+      "Tessa",
+      "Google русский",
+      "Anna",
+      "Elena",
+      "Katya",
+      "Marina",
+      "Natalia",
+      "Alena",
+      "Ani",
+      "Google Հայերեն",
+      "Armine",
+      "Lusine",
+    ];
+
+    let selected: SpeechSynthesisVoice | null = null;
+
+    for (const name of femaleVoiceNames) {
+      const found = voices.find(
+        (v) =>
+          v.lang.startsWith(lang) &&
+          v.name.toLowerCase() === name.toLowerCase()
+      );
+      if (found) {
+        selected = found;
+        break;
+      }
+    }
+
+    if (!selected) {
+      for (const name of femaleVoiceNames) {
+        const found = voices.find(
+          (v) =>
+            v.lang.startsWith(lang) &&
+            v.name.toLowerCase().includes(name.toLowerCase())
+        );
+        if (found) {
+          selected = found;
+          break;
+        }
+      }
+    }
+
+    if (!selected) {
+      selected =
+        voices.find(
+          (v) =>
+            v.lang.startsWith(lang) &&
+            (v.name.toLowerCase().includes("female") ||
+              v.name.toLowerCase().includes("samantha") ||
+              v.name.toLowerCase().includes("zira") ||
+              v.name.toLowerCase().includes("karen") ||
+              v.name.toLowerCase().includes("anna"))
+        ) ?? null;
+    }
+
+    if (selected) {
+      utterance.voice = selected;
+    } else {
+      utterance.pitch = 1.5;
+    }
+
+    utterance.onend = () => resolve();
+
+    utterance.onerror = (event) => {
+      reject(event);
+    };
+
+    window.speechSynthesis.speak(utterance);
+  });
+}
+
 /**
  * Ձայնային կոճակ։
- * Հայերեն՝ WAV / Ani։
- * Անգլերեն և ռուսերեն՝ Browser Speech Synthesis։
+ * Հայերեն՝ WAV / Ani (female)։
+ * Անգլերեն և ռուսերեն՝ Browser Speech Synthesis՝ կանացի ձայնով։
  */
 function SpeakButton({
   text,
@@ -252,20 +367,10 @@ function SpeakButton({
       }
     }
 
-    if (
-      typeof window !== "undefined" &&
-      "speechSynthesis" in window
-    ) {
-      const utterance = new SpeechSynthesisUtterance(cleanText);
-
-      utterance.lang =
-        lang === "en"
-          ? "en-US"
-          : lang === "ru"
-            ? "ru-RU"
-            : "hy-AM";
-
-      window.speechSynthesis.speak(utterance);
+    try {
+      await playAudioWithFemaleVoice(cleanText, lang);
+    } catch (error) {
+      console.warn("TTS playback error:", error);
     }
   }
 
@@ -286,12 +391,13 @@ function SpeakButton({
 export default function CivilProtectionCourse33LessonPage() {
   const params = useParams<{ lessonId: string }>();
   const router = useRouter();
+  const { locale } = useI18n();
 
   const lessonId = params?.lessonId;
+  const lang: Lang = isLang(locale) ? locale : "hy";
 
   const [lesson, setLesson] = useState<Course33Lesson | null>(null);
   const [progress, setProgress] = useState<Course33Progress>({});
-  const [lang, setLang] = useState<Lang>("hy");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedAnswers, setSelectedAnswers] = useState<
@@ -312,28 +418,24 @@ export default function CivilProtectionCourse33LessonPage() {
     setError("");
 
     try {
-      const [course, savedLang] = await Promise.all([
-        loadCourse33(),
-        Promise.resolve(loadCourse33Language()),
-      ]);
+      const course = await loadCourse33();
 
       const foundLesson = course.lessons.find(
         (item) => item.id === lessonId
       );
 
       if (!foundLesson) {
-        setError(TEXT[savedLang].notFound);
+        setError("not-found");
         return;
       }
 
       const savedProgress = loadCourse33Progress();
 
-      setLang(savedLang);
       setLesson(foundLesson);
       setProgress(savedProgress);
     } catch (err) {
       console.error("Course 33 lesson loading error:", err);
-      setError(TEXT.hy.error);
+      setError("course-load-error");
     } finally {
       setLoading(false);
     }
@@ -343,6 +445,7 @@ export default function CivilProtectionCourse33LessonPage() {
     if (lessonId) {
       void loadLesson();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lessonId]);
 
   const questions = useMemo(
@@ -522,7 +625,6 @@ export default function CivilProtectionCourse33LessonPage() {
                   )}
                 </button>
 
-                {/* Յուրաքանչյուր պատասխանի առանձին ձայնային կոճակ */}
                 <SpeakButton
                   text={optionText}
                   lang={lang}
@@ -542,7 +644,6 @@ export default function CivilProtectionCourse33LessonPage() {
                   </p>
                 </div>
 
-                {/* Ճիշտ պատասխանի առանձին ձայնային կոճակ */}
                 <SpeakButton
                   text={correctOptionText}
                   lang={lang}
@@ -598,6 +699,13 @@ export default function CivilProtectionCourse33LessonPage() {
   }
 
   if (error || !lesson) {
+    const errorText =
+      error === "course-load-error"
+        ? t.error
+        : error === "not-found"
+          ? t.notFound
+          : error || t.notFound;
+
     return (
       <PageShell
         title="Քաղաքացիական պաշտպանություն"
@@ -608,7 +716,7 @@ export default function CivilProtectionCourse33LessonPage() {
           <AlertCircle className="h-12 w-12 text-red-600" />
 
           <p className="font-semibold text-red-700 dark:text-red-300">
-            {error || t.notFound}
+            {errorText}
           </p>
 
           <button

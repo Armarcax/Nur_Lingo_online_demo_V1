@@ -10,9 +10,9 @@ import {
   ClipboardList,
   ArrowRight,
   GraduationCap,
+  Volume2,
 } from "lucide-react";
 
-import ThemeToggle from "@/components/ThemeToggle";
 import { SnakePath, type SnakeNode } from "@/components/SnakePath";
 import { PageShell, StatPill } from "@/components/layout";
 import BottomNav from "@/components/BottomNav";
@@ -20,24 +20,20 @@ import BottomNav from "@/components/BottomNav";
 import {
   CP,
   UI,
-  LANG_META,
-  loadContentLang,
-  saveContentLang,
   loadScores,
   type Lang,
   type Scores,
 } from "@/lib/content/modules/civil-protection";
+import { useI18n } from "@/hooks/useI18n";
+import { getWavClient } from "@/lib/audio/WavClient";
 
 /** Map a score record to a 0..3 crown level. */
 function scoreToCrown(s?: { best: number; total: number }): number {
   if (!s || !s.total) return 0;
-
   const pct = s.best / s.total;
-
   if (pct >= 0.8) return 3;
   if (pct >= 0.5) return 2;
   if (pct > 0) return 1;
-
   return 0;
 }
 
@@ -80,17 +76,145 @@ const ENTRY_TEXT = {
   },
 };
 
+// ─── FEMALE VOICE AUDIO ──────────────────────────────────────
+function playAudioWithFemaleVoice(text: string, lang: Lang): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === "undefined" || !window.speechSynthesis) {
+      reject(new Error("Speech synthesis not supported"));
+      return;
+    }
+
+    window.speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang =
+      lang === "en" ? "en-US" : lang === "ru" ? "ru-RU" : "hy-AM";
+    utterance.rate = lang === "hy" ? 1.2 : 1.0;
+    utterance.pitch = 1.2;
+    utterance.volume = 1.0;
+
+    const voices = window.speechSynthesis.getVoices();
+    const femaleVoiceNames = [
+      "Samantha",
+      "Google UK English Female",
+      "Karen",
+      "Zira",
+      "Alice",
+      "Victoria",
+      "Emma",
+      "Susan",
+      "Tessa",
+      "Google русский",
+      "Anna",
+      "Elena",
+      "Katya",
+      "Marina",
+      "Natalia",
+      "Alena",
+      "Ani",
+      "Google Հայերեն",
+      "Armine",
+      "Lusine",
+    ];
+
+    let selected: SpeechSynthesisVoice | null = null;
+
+    for (const name of femaleVoiceNames) {
+      const found = voices.find(
+        (v) =>
+          v.lang.startsWith(lang) &&
+          v.name.toLowerCase() === name.toLowerCase()
+      );
+      if (found) {
+        selected = found;
+        break;
+      }
+    }
+    if (!selected) {
+      for (const name of femaleVoiceNames) {
+        const found = voices.find(
+          (v) =>
+            v.lang.startsWith(lang) &&
+            v.name.toLowerCase().includes(name.toLowerCase())
+        );
+        if (found) {
+          selected = found;
+          break;
+        }
+      }
+    }
+    if (!selected) {
+      selected = voices.find((v) => v.lang.startsWith(lang)) ?? null;
+    }
+
+    if (selected) utterance.voice = selected;
+
+    utterance.onend = () => resolve();
+    utterance.onerror = (e) => reject(e);
+
+    window.speechSynthesis.speak(utterance);
+  });
+}
+
+function SpeakButton({ text, lang }: { text: string; lang: Lang }) {
+  const listenLabel =
+    lang === "hy" ? "Լսել" : lang === "en" ? "Listen" : "Слушать";
+
+  async function handleSpeak() {
+    const cleanText = text?.trim();
+    if (!cleanText) return;
+
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    // Armenian: WAV.am / Ani (female)
+    if (lang === "hy") {
+      try {
+        const client = getWavClient();
+        if (client) {
+          await client.playPrompt(cleanText, "hy-en", "Ani");
+          return;
+        }
+      } catch (error) {
+        console.error("WAV playback error:", error);
+      }
+    }
+
+    // English / Russian: browser TTS with female voice
+    try {
+      await playAudioWithFemaleVoice(cleanText, lang);
+    } catch (error) {
+      console.warn("TTS playback error:", error);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => void handleSpeak()}
+      disabled={!text?.trim()}
+      aria-label={listenLabel}
+      title={listenLabel}
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
+    >
+      <Volume2 className="h-4 w-4" />
+    </button>
+  );
+}
+
 export default function CivilProtectionPage() {
   const router = useRouter();
+  const { locale } = useI18n();
 
-  const [lang, setLang] = useState<Lang>("hy");
   const [scores, setScores] = useState<Scores>({});
 
   useEffect(() => {
-    setLang(loadContentLang());
     setScores(loadScores());
   }, []);
 
+  const lang: Lang =
+    locale === "en" || locale === "ru" || locale === "hy" ? locale : "hy";
   const ui = UI[lang];
   const entry = ENTRY_TEXT[lang];
 
@@ -105,11 +229,6 @@ export default function CivilProtectionPage() {
     ? Math.round((doneCount / allLessons.length) * 100)
     : 0;
 
-  const changeLang = (nextLang: Lang) => {
-    setLang(nextLang);
-    saveContentLang(nextLang);
-  };
-
   return (
     <PageShell
       title={ui.pageTitle}
@@ -118,32 +237,10 @@ export default function CivilProtectionPage() {
       backHref="/"
       maxWidth="4xl"
       actions={
-        <>
-          <div className="flex items-center gap-1">
-            {LANG_META.map((meta) => (
-              <button
-                key={meta.code}
-                onClick={() => changeLang(meta.code)}
-                aria-pressed={lang === meta.code}
-                title={meta.code}
-                className={`w-8 h-8 rounded-lg text-base transition-all ${
-                  lang === meta.code
-                    ? "bg-red-500/10 border border-red-500/40 ring-1 ring-red-500/20"
-                    : "border border-white/20 dark:border-white/5 hover:bg-white/20 dark:hover:bg-white/5"
-                }`}
-              >
-                {meta.flag}
-              </button>
-            ))}
-          </div>
-
-          <StatPill
-            value={`${doneCount}/${allLessons.length}`}
-            color="emerald"
-          />
-
-          
-        </>
+        <StatPill
+          value={`${doneCount}/${allLessons.length}`}
+          color="emerald"
+        />
       }
     >
       {/* Civil defense mascot - Nurrik */}
@@ -155,6 +252,7 @@ export default function CivilProtectionPage() {
           className="h-16 w-16 object-contain animate-float sm:h-20 sm:w-20"
         />
       </div>
+
       {/* Armenian flag stripe */}
       <div className="h-1.5 flag-stripe rounded-full mb-5" />
 
@@ -298,9 +396,7 @@ export default function CivilProtectionPage() {
                   ? `${score.best}/${score.total}`
                   : `${lesson.questionIds.length} ${ui.questionWord}`,
                 onClick: () =>
-                  router.push(
-                    `/world/qaghaqpashtpanutyun/${lesson.id}`
-                  ),
+                  router.push(`/world/qaghaqpashtpanutyun/${lesson.id}`),
               };
             });
 
@@ -319,6 +415,8 @@ export default function CivilProtectionPage() {
                     {topic.title[lang]}
                   </h3>
 
+                  <SpeakButton text={topic.title[lang]} lang={lang} />
+
                   <span className="ml-auto text-xs font-normal text-gray-500 dark:text-gray-400">
                     {topic.questionCount}
                   </span>
@@ -335,6 +433,7 @@ export default function CivilProtectionPage() {
           })}
         </div>
       </div>
+
       <BottomNav />
     </PageShell>
   );
